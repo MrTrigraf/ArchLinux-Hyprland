@@ -1,0 +1,3 @@
+singleton LauncherState 1.0 LauncherState.qml
+singleton WallpaperList 1.0 WallpaperList.qml
+singleton ThemeList 1.0 ThemeList.qml

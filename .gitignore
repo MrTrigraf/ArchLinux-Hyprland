@@ -14,3 +14,5 @@ velora/hyprlock/wallpaper.conf
 velora/fish/fish_variables
 velora/hypr/monitors.lua
 velora/themes/current
+velora/quickshell/theme/Theme.qml
+.qmlls.ini
