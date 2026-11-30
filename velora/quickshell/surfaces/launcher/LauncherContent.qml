@@ -37,32 +37,27 @@ Item {
         onActivated: LauncherState.close()
     }
 
+    // Tab прокручивает сетку на ряд вниз, Shift+Tab — на ряд вверх
     Shortcut {
-        sequence: "Left"
+        sequence: "Tab"
         context: Qt.WindowShortcut
         enabled: LauncherState.opened
-        onActivated: root.activePane = 0
+        onActivated: root.scrollRows(1)
     }
 
     Shortcut {
-        sequence: "Right"
+        sequence: "Backtab"
         context: Qt.WindowShortcut
         enabled: LauncherState.opened
-        onActivated: root.activePane = 1
+        onActivated: root.scrollRows(-1)
     }
 
+    // Ctrl+Tab переключает меню обоев и тем
     Shortcut {
-        sequence: "Up"
+        sequence: "Ctrl+Tab"
         context: Qt.WindowShortcut
         enabled: LauncherState.opened
-        onActivated: root.moveSelection(-1)
-    }
-
-    Shortcut {
-        sequence: "Down"
-        context: Qt.WindowShortcut
-        enabled: LauncherState.opened
-        onActivated: root.moveSelection(1)
+        onActivated: root.switchTab()
     }
 
     Shortcut {
@@ -103,18 +98,27 @@ Item {
         LauncherState.close();
     }
 
-    function moveSelection(delta) {
-        if (root.activePane === 0) {
-            root.tabCursor = (root.tabCursor + delta + 2) % 2;
-        } else if (root.activeTab === 0) {
-            const n = root.filteredWalls.length;
-            if (n > 0)
-                root.selectedWall = (root.selectedWall + delta + n) % n;
-        } else {
-            const n = root.filteredThemes.length;
-            if (n > 0)
-                root.selectedTheme = (root.selectedTheme + delta + n) % n;
-        }
+    // Смещение выбора на один ряд; после последнего пункта обход идёт на первый
+    function scrollRows(direction) {
+        const wallMode = root.activeTab === 0;
+        const n = wallMode ? root.filteredWalls.length : root.filteredThemes.length;
+        if (n === 0)
+            return;
+        const view = wallMode ? walls : themes;
+        // GridView.columns не задан при flow LeftToRight, ряд считаем сами
+        const perRow = Math.max(1, Math.floor(view.width / view.cellWidth));
+        const step = perRow * direction;
+        root.activePane = 1;
+        if (wallMode)
+            root.selectedWall = ((root.selectedWall + step) % n + n) % n;
+        else
+            root.selectedTheme = ((root.selectedTheme + step) % n + n) % n;
+    }
+
+    function switchTab() {
+        root.activeTab = root.activeTab === 0 ? 1 : 0;
+        root.tabCursor = root.activeTab;
+        root.activePane = 1;
     }
 
     function activateSelection() {
@@ -163,13 +167,11 @@ Item {
             height: parent.height - search.height - parent.spacing
             spacing: Math.round(config.gap * root.factor)
 
-            // Левая панель отделена цветом от поиска и области просмотра
-            Rectangle {
+            // Левая панель без своего фона: фон общий с окном обоев и тем
+            Item {
                 id: tabsPane
                 width: Math.round(config.tabsWidth * root.factor)
                 height: parent.height
-                radius: Math.round(config.tabRadius * root.factor)
-                color: Theme.background
 
                 TabsColumn {
                     id: tabs

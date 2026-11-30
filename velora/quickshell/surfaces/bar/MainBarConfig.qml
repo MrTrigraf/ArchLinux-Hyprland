@@ -26,7 +26,7 @@ QtObject {
     readonly property string controlCenterGlyph: "tune"
 
     // Непрозрачность фона: 0 — прозрачный, 1 — сплошной
-    readonly property real opacity: 0.93
+    readonly property real opacity: 0.97
     // Толщина обводки
     readonly property int borderWidth: 1
     // Непрозрачность обводки: 0 — прозрачная, 1 — сплошная

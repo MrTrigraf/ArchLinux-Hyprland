@@ -24,6 +24,7 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 
 ---- awww ----
+-- Плавная смена обоев: анимация fade сохранена, длительность сокращена
 hl.env("AWWW_TRANSITION", "fade")
 hl.env("AWWW_TRANSITION_DURATION", "3")
 hl.env("AWWW_TRANSITION_FPS", "60")

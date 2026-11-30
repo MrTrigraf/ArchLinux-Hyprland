@@ -306,7 +306,8 @@ function _theme_reload_live
     if test -n "$wall"; and test -n "$theme_name"; and command -q awww
         set -l wallpaper $THEME_ROOT/$theme_name/wallpapers/$wall
         if test -f $wallpaper
-            awww img $wallpaper
+            # Флаги заданы явно: theme.fish может работать без окружения Hyprland
+            awww img --transition-type fade --transition-duration 0.4 --transition-fps 60 $wallpaper
             or true
         end
     end

@@ -23,7 +23,9 @@ Singleton {
     }
 
     function apply(path) {
-        Quickshell.execDetached(["awww", "img", path]);
+        // Короткая анимация fade: 0.4 с вместо 3 с по умолчанию
+        Quickshell.execDetached(["awww", "img", "--transition-type", "fade",
+            "--transition-duration", "0.4", "--transition-fps", "60", path]);
     }
 
     // Запоминает обои в theme.conf темы: ключ ## wallpaper
