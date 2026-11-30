@@ -15,12 +15,13 @@ Item {
     property int cursorTab: 0
     property bool paneActive: true
 
-    signal tabClicked(int index)
-
-    readonly property var tabs: [
+    // Набор вкладок: задаётся снаружи (Walls/Themes или Apps/Files)
+    property var tabs: [
         { icon: "wallpaper", label: "Walls" },
         { icon: "palette", label: "Themes" }
     ]
+
+    signal tabClicked(int index)
 
     Column {
         anchors.fill: parent

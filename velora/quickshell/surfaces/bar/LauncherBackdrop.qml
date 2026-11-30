@@ -1,4 +1,5 @@
-// Прозрачный слой на весь экран: клик по свободной области закрывает окно.
+// Прозрачный слой на весь экран: клик по свободной области закрывает
+// любой лаунчер — обои/темы или приложения/файлы.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -10,7 +11,7 @@ PanelWindow {
     required property ShellScreen targetScreen
 
     screen: root.targetScreen
-    visible: LauncherState.opened
+    visible: ThemeLauncherState.opened || AppLauncherState.opened
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: false
@@ -26,6 +27,9 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: LauncherState.close()
+        onClicked: {
+            ThemeLauncherState.close();
+            AppLauncherState.close();
+        }
     }
 }

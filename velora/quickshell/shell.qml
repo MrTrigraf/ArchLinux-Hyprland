@@ -6,27 +6,43 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services.desktop
 import qs.surfaces.bar
-import qs.surfaces.launcher
 
 ShellRoot {
-    // Управление окном обоев и тем через qs ipc
+    // Окно обоев и тем
     IpcHandler {
-        target: "launcher"
+        target: "theme"
 
         function toggle(): void {
-            LauncherState.toggle();
+            ThemeLauncherState.toggle();
         }
 
         function open(): void {
-            LauncherState.open();
+            ThemeLauncherState.open();
         }
 
         function close(): void {
-            LauncherState.close();
+            ThemeLauncherState.close();
         }
 
         function applyTheme(name: string): void {
             ThemeList.apply(name);
+        }
+    }
+
+    // Лаунчер приложений и файлов
+    IpcHandler {
+        target: "applauncher"
+
+        function apps(): void {
+            AppLauncherState.open("apps");
+        }
+
+        function files(): void {
+            AppLauncherState.open("files");
+        }
+
+        function close(): void {
+            AppLauncherState.close();
         }
     }
     // lastIpcObject заполняется только после refreshMonitors().
@@ -73,7 +89,7 @@ ShellRoot {
         }
     }
 
-    // Один бар на каждый экран.
+    // Один бар на каждый экран: он же раскрывается в любой лаунчер.
     // modelData объявлен в делегате: Variants заполняет его сам.
     Variants {
         model: Quickshell.screens
@@ -86,7 +102,7 @@ ShellRoot {
         }
     }
 
-    // Прозрачный слой: клик по свободной области закрывает окно обоев и тем
+    // Прозрачный слой: клик по свободной области закрывает любой лаунчер
     Variants {
         model: Quickshell.screens
 

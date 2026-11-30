@@ -1,5 +1,6 @@
 // Содержимое окна обоев и тем внутри бара.
 import QtQuick
+import qs.components
 import qs.services.desktop
 import qs.theme
 
@@ -24,7 +25,7 @@ Item {
     readonly property var filteredThemes: ThemeList.items.filter(
         t => t.name.toLowerCase().indexOf(root.searchText.toLowerCase()) !== -1)
 
-    LauncherConfig {
+    ThemeLauncherConfig {
         id: config
     }
 
@@ -33,22 +34,22 @@ Item {
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
-        onActivated: LauncherState.close()
+        enabled: ThemeLauncherState.opened
+        onActivated: ThemeLauncherState.close()
     }
 
     // Tab прокручивает сетку на ряд вниз, Shift+Tab — на ряд вверх
     Shortcut {
         sequence: "Tab"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
+        enabled: ThemeLauncherState.opened
         onActivated: root.scrollRows(1)
     }
 
     Shortcut {
         sequence: "Backtab"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
+        enabled: ThemeLauncherState.opened
         onActivated: root.scrollRows(-1)
     }
 
@@ -56,25 +57,25 @@ Item {
     Shortcut {
         sequence: "Ctrl+Tab"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
+        enabled: ThemeLauncherState.opened
         onActivated: root.switchTab()
     }
 
     Shortcut {
         sequence: "Return"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
+        enabled: ThemeLauncherState.opened
         onActivated: root.activateSelection()
     }
 
     Shortcut {
         sequence: "Enter"
         context: Qt.WindowShortcut
-        enabled: LauncherState.opened
+        enabled: ThemeLauncherState.opened
         onActivated: root.activateSelection()
     }
 
-    enabled: LauncherState.opened
+    enabled: ThemeLauncherState.opened
 
     onSearchTextChanged: {
         root.selectedWall = 0;
@@ -87,7 +88,7 @@ Item {
             return;
         WallpaperList.apply(path);
         WallpaperList.remember(Theme.themeName, path);
-        LauncherState.close();
+        ThemeLauncherState.close();
     }
 
     function applyTheme(index) {
@@ -95,7 +96,7 @@ Item {
         if (!item)
             return;
         ThemeList.apply(item.name);
-        LauncherState.close();
+        ThemeLauncherState.close();
     }
 
     // Смещение выбора на один ряд; после последнего пункта обход идёт на первый
@@ -133,10 +134,10 @@ Item {
     }
 
     Connections {
-        target: LauncherState
+        target: ThemeLauncherState
 
         function onOpenedChanged() {
-            if (!LauncherState.opened)
+            if (!ThemeLauncherState.opened)
                 return;
             root.activePane = 1;
             root.selectedWall = 0;
@@ -149,28 +150,28 @@ Item {
 
     Column {
         anchors.fill: parent
-        anchors.margins: Math.round(config.padding * root.factor)
-        spacing: Math.round(config.gap * root.factor)
+        anchors.margins: Math.round(Style.windowPadding * root.factor)
+        spacing: Math.round(Style.windowGap * root.factor)
 
         SearchField {
             id: search
             width: parent.width
-            height: Math.round(config.searchHeight * root.factor)
+            height: Math.round(Style.searchHeight * root.factor)
             factor: root.factor
-            iconSize: config.searchIconSize
-            fontSize: config.searchFontSize
-            cornerRadius: config.radius
+            iconSize: Style.searchIconSize
+            fontSize: Style.searchFontSize
+            cornerRadius: Style.windowRadius
         }
 
         Row {
             width: parent.width
             height: parent.height - search.height - parent.spacing
-            spacing: Math.round(config.gap * root.factor)
+            spacing: Math.round(Style.windowGap * root.factor)
 
             // Левая панель без своего фона: фон общий с окном обоев и тем
             Item {
                 id: tabsPane
-                width: Math.round(config.tabsWidth * root.factor)
+                width: Math.round(Style.tabsWidth * root.factor)
                 height: parent.height
 
                 TabsColumn {
@@ -178,10 +179,10 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Math.round(4 * root.factor)
                     factor: root.factor
-                    iconSize: config.tabIconSize
-                    fontSize: config.tabFontSize
-                    tabGap: config.tabGap
-                    radius: config.tabRadius
+                    iconSize: Style.tabIconSize
+                    fontSize: Style.tabFontSize
+                    tabGap: Style.tabGap
+                    radius: Style.tabRadius
                     activeTab: root.activeTab
                     cursorTab: root.activePane === 0 ? root.tabCursor : -1
                     paneActive: root.activePane === 0
@@ -206,8 +207,8 @@ Item {
                     cardHeight: config.cardHeight
                     cardGap: config.cardGap
                     cardRadius: config.cardRadius
-                    labelHeight: config ? config.labelHeight : 16
-                    labelGap: config ? config.labelGap : 4
+                    labelHeight: config.labelHeight
+                    labelGap: config.labelGap
                     model: root.filteredWalls
                     selectedIndex: root.selectedWall
                     paneActive: root.activePane === 1
