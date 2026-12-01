@@ -54,7 +54,7 @@ Singleton {
     Process {
         id: proc
         command: ["find", root.wallpapersDir, "-maxdepth", "1", "-type", "f"]
-        running: true
+        running: false
 
         stdout: StdioCollector {
             onStreamFinished: {

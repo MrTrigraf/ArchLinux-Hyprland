@@ -22,6 +22,7 @@ ListView {
     signal itemActivated(int index)
 
     clip: true
+    cacheBuffer: 0
     model: root.rows
     spacing: Math.round(root.rowGap * root.factor)
 

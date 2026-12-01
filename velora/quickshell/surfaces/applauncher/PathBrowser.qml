@@ -67,17 +67,22 @@ Item {
     function reset() {
         root.backStack = [];
         root.pendingSelect = "";
-        root.dir = Quickshell.env("HOME");
         root.selectedIndex = 0;
-        root.reload();
+        const home = Quickshell.env("HOME");
+        if (root.dir === home)
+            root.reload();
+        else
+            root.dir = home;
     }
 
     function openAt(path) {
         root.backStack = [];
         root.pendingSelect = "";
-        root.dir = path;
         root.selectedIndex = 0;
-        root.reload();
+        if (root.dir === path)
+            root.reload();
+        else
+            root.dir = path;
     }
 
     function canGoUp() {
@@ -197,8 +202,6 @@ Item {
             list.positionViewAtIndex(root.selectedIndex, ListView.Contain);
     })
 
-    Component.onCompleted: reload()
-
     Process {
         id: scan
         command: []
@@ -258,6 +261,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         clip: true
+        cacheBuffer: 0
         model: root.rows
         spacing: Math.round(2 * root.factor)
 

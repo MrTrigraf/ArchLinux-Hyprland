@@ -1,5 +1,6 @@
 // Индекс приложений: плоский отсортированный список desktop-записей.
 // Запуск пишет приложение в счётчик частоты AppUsage.
+// Индекс строится лениво при первом обращении.
 pragma Singleton
 
 import QtQuick
@@ -8,37 +9,49 @@ import Quickshell
 Singleton {
     id: root
 
-    // [{ id, name, icon, entry, key }]
+    // [{ id, name, nameLower, icon, entry }]
     property var entries: []
+    property var indexById: ({})
+    property bool built: false
 
     // Счётчик для пересчёта биндингов после перестройки списка
     property int revision: 0
 
+    function ensure() {
+        if (!root.built)
+            root.rebuild();
+    }
+
     function rebuild() {
         const source = DesktopEntries.applications.values;
         const list = [];
+        const map = {};
+
         for (let i = 0; i < source.length; i++) {
             const entry = source[i];
-            list.push({
+            const nameLower = entry.name.toLowerCase();
+            const item = {
                 id: entry.id,
                 name: entry.name,
+                nameLower: nameLower,
                 icon: entry.icon,
-                entry: entry,
-                key: entry.name.toLowerCase()
-            });
+                entry: entry
+            };
+            list.push(item);
+            map[entry.id] = item;
         }
-        list.sort((a, b) => a.key.localeCompare(b.key));
+
+        list.sort((a, b) => a.nameLower.localeCompare(b.nameLower));
 
         root.entries = list;
+        root.indexById = map;
+        root.built = true;
         root.revision += 1;
     }
 
     function byId(id) {
-        const list = root.entries;
-        for (let i = 0; i < list.length; i++)
-            if (list[i].id === id)
-                return list[i];
-        return null;
+        const item = root.indexById[id];
+        return item === undefined ? null : item;
     }
 
     function launch(item) {
@@ -60,13 +73,12 @@ Singleton {
         AppUsage.bump(item.id);
     }
 
-    Component.onCompleted: root.rebuild()
-
     Connections {
         target: DesktopEntries
 
         function onApplicationsChanged() {
-            root.rebuild();
+            if (root.built)
+                root.rebuild();
         }
     }
 }

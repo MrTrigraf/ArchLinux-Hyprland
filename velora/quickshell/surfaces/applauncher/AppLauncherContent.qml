@@ -56,25 +56,26 @@ Item {
         const pinnedRevision = PinnedApps.revision;
         const usageRevision = AppUsage.revision;
         const query = root.searchText.trim();
+        const queryLower = query.toLowerCase();
         const all = AppIndex.entries;
         const list = [];
 
         if (query !== "") {
             const matches = [];
             for (let i = 0; i < all.length; i++)
-                if (Fuzzy.match(all[i].name, query))
+                if (Fuzzy.matchLower(all[i].nameLower, queryLower))
                     matches.push(all[i]);
 
             matches.sort((a, b) => {
-                const rankA = root.appRank(a.name, query);
-                const rankB = root.appRank(b.name, query);
+                const rankA = root.appRank(a, queryLower);
+                const rankB = root.appRank(b, queryLower);
                 if (rankA !== rankB)
                     return rankA - rankB;
                 const countA = AppUsage.countOf(a.id);
                 const countB = AppUsage.countOf(b.id);
                 if (countA !== countB)
                     return countB - countA;
-                return a.name.localeCompare(b.name);
+                return a.nameLower.localeCompare(b.nameLower);
             });
 
             for (let i = 0; i < matches.length; i++)
@@ -84,7 +85,9 @@ Item {
 
         // Закреплённые сверху, в порядке закрепления
         const pinned = PinnedApps.ids;
+        const pinnedSet = {};
         for (let i = 0; i < pinned.length; i++) {
+            pinnedSet[pinned[i]] = true;
             const item = AppIndex.byId(pinned[i]);
             if (item)
                 list.push({ kind: "app", item: item, pinned: true });
@@ -93,7 +96,7 @@ Item {
         // Остальные: частые выше, затем по алфавиту
         const rest = [];
         for (let i = 0; i < all.length; i++)
-            if (pinned.indexOf(all[i].id) === -1)
+            if (!pinnedSet[all[i].id])
                 rest.push(all[i]);
 
         rest.sort((a, b) => {
@@ -101,7 +104,7 @@ Item {
             const countB = AppUsage.countOf(b.id);
             if (countA !== countB)
                 return countB - countA;
-            return a.name.localeCompare(b.name);
+            return a.nameLower.localeCompare(b.nameLower);
         });
 
         if (list.length > 0 && rest.length > 0)
@@ -114,12 +117,10 @@ Item {
     }
 
     // 0 — имя начинается с запроса, 1 — запрос внутри, 2 — нечёткое совпадение
-    function appRank(name, query) {
-        const source = name.toLowerCase();
-        const target = query.toLowerCase();
-        if (source.startsWith(target))
+    function appRank(item, queryLower) {
+        if (item.nameLower.startsWith(queryLower))
             return 0;
-        if (source.indexOf(target) > 0)
+        if (item.nameLower.indexOf(queryLower) > 0)
             return 1;
         return 2;
     }
@@ -374,6 +375,12 @@ Item {
     onFileRowsChanged: {
         if (root.selectedFiles >= root.fileRows.length)
             root.selectedFiles = Math.max(0, root.fileRows.length - 1);
+    }
+
+    Component.onCompleted: {
+        AppIndex.ensure();
+        if (AppLauncherState.opened)
+            root.resetForOpen();
     }
 
     Connections {

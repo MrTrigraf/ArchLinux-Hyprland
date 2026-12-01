@@ -25,6 +25,27 @@ PanelWindow {
     // Открыт любой из лаунчеров: обои/темы или приложения/файлы
     readonly property bool launcherOpened: ThemeLauncherState.opened || AppLauncherState.opened
 
+    // Контент лаунчеров создаётся при первом открытии и остаётся загруженным:
+    // выгрузка при закрытии экономит единицы МБ, но замедляет повторное открытие
+    property bool themeLauncherLoaded: false
+    property bool appLauncherLoaded: false
+
+    Connections {
+        target: ThemeLauncherState
+        function onOpenedChanged() {
+            if (ThemeLauncherState.opened)
+                root.themeLauncherLoaded = true;
+        }
+    }
+
+    Connections {
+        target: AppLauncherState
+        function onOpenedChanged() {
+            if (AppLauncherState.opened)
+                root.appLauncherLoaded = true;
+        }
+    }
+
     screen: root.targetScreen
 
     // До готовности данных Hyprland бар скрыт. Аварийный случай — forceVisible.
@@ -125,10 +146,11 @@ PanelWindow {
             controlCenterGlyph: config.controlCenterGlyph
         }
 
-        ThemeLauncherContent {
-            id: launcherContent
+        // Контент создаётся при первом открытии, дальше остаётся загруженным
+        Loader {
+            id: themeLauncherLoader
             anchors.fill: parent
-            factor: metrics.factor
+            active: ThemeLauncherState.opened || root.themeLauncherLoaded
             opacity: ThemeLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
@@ -137,18 +159,32 @@ PanelWindow {
                     easing.type: Easing.OutCubic
                 }
             }
+
+            sourceComponent: Component {
+                ThemeLauncherContent {
+                    anchors.fill: parent
+                    factor: metrics.factor
+                }
+            }
         }
 
-        AppLauncherContent {
-            id: appLauncherContent
+        Loader {
+            id: appLauncherLoader
             anchors.fill: parent
-            factor: metrics.factor
+            active: AppLauncherState.opened || root.appLauncherLoaded
             opacity: AppLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: AppLauncherState.opened ? Style.animationOpen : Style.animationClose
                     easing.type: Easing.OutCubic
+                }
+            }
+
+            sourceComponent: Component {
+                AppLauncherContent {
+                    anchors.fill: parent
+                    factor: metrics.factor
                 }
             }
         }

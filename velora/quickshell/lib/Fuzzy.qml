@@ -5,6 +5,20 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    function matchLower(textLower, queryLower) {
+        if (!queryLower)
+            return true;
+        if (!textLower)
+            return false;
+
+        let i = 0;
+        for (let j = 0; j < textLower.length && i < queryLower.length; j++)
+            if (textLower[j] === queryLower[i])
+                i += 1;
+
+        return i === queryLower.length;
+    }
+
     function match(text, query) {
         if (!query)
             return true;

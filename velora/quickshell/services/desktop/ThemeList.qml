@@ -28,7 +28,7 @@ Singleton {
     Process {
         id: proc
         command: ["find", root.themesDir, "-mindepth", "2", "-maxdepth", "2", "-name", "theme.conf"]
-        running: true
+        running: false
 
         stdout: StdioCollector {
             onStreamFinished: {

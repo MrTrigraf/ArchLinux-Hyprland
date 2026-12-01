@@ -133,6 +133,13 @@ Item {
         }
     }
 
+    Component.onCompleted: {
+        if (ThemeLauncherState.opened) {
+            WallpaperList.refresh();
+            ThemeList.refresh();
+        }
+    }
+
     Connections {
         target: ThemeLauncherState
 
