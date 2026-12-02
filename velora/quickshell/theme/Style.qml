@@ -43,6 +43,14 @@ Singleton {
     readonly property int animationOpen: 150
     readonly property int animationClose: 150
 
+    // Анимации интерфейса. Игровой режим выключает их полностью.
+    property bool animationsEnabled: true
+
+    // Длительность анимации с учётом игрового режима
+    function animation(ms) {
+        return animationsEnabled ? ms : 0;
+    }
+
     // ==== Поисковая строка обоих окон ====
     readonly property int searchHeight: 15
     readonly property int searchIconSize: 15

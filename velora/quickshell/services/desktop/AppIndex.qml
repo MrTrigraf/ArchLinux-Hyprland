@@ -60,7 +60,7 @@ Singleton {
 
         const entry = item.entry;
         // execute() игнорирует Terminal=true; консольные приложения
-        // запускаем в kitty, как это делает rofi.
+        // запускаем в kitty, как консольный лаунчер.
         if (entry.runInTerminal) {
             Quickshell.execDetached({
                 command: ["kitty", "--detach", "-e"].concat(entry.command),

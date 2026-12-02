@@ -1,5 +1,5 @@
 // Прозрачный слой на весь экран: клик по свободной области закрывает
-// любой лаунчер — обои/темы или приложения/файлы.
+// любой лаунчер — обои/темы, приложения/файлы, календарь или Control Center.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -12,6 +12,7 @@ PanelWindow {
 
     screen: root.targetScreen
     visible: ThemeLauncherState.opened || AppLauncherState.opened
+        || CalendarLauncherState.opened || ControlCenterState.opened
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: false
@@ -30,6 +31,8 @@ PanelWindow {
         onClicked: {
             ThemeLauncherState.close();
             AppLauncherState.close();
+            CalendarLauncherState.close();
+            ControlCenterState.close();
         }
     }
 }

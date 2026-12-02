@@ -32,7 +32,6 @@ set -g THEME_SCRIPT $script
 set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/hypr/theme.lua \
     $VELORA_ROOT/hypr/wallpaper.lua \
-    $VELORA_ROOT/rofi/colors.rasi \
     $VELORA_ROOT/hyprlock/theme.colors \
     $VELORA_ROOT/hyprlock/wallpaper.conf \
     $VELORA_ROOT/cmus/current.theme \

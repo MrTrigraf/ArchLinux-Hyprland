@@ -1,0 +1,122 @@
+// Внутренние размеры окна Control Center.
+// Размер окна и боковые отступы — общие из theme/Style.qml.
+// Здесь геометрия внутри и своё скругление окна. Значения в design-пикселях при 96 PPI.
+import QtQuick
+
+QtObject {
+    // Верхняя строка: батарея слева, лоток справа
+    readonly property int topInset: 8
+    readonly property int topRowHeight: 14
+    readonly property int topRowGap: 6
+    readonly property int batteryIconSize: 15
+    readonly property int batteryFontSize: 10
+    readonly property int batteryGap: 4
+    readonly property int trayIconSize: 14
+    readonly property int trayGap: 6
+    // Сдвиг лотка влево от правого края, design px
+    readonly property int trayRightOffset: 2
+
+    // Промежуток между крупными секциями окна
+    readonly property int sectionGap: 8
+
+    readonly property int windowRadius: 16
+
+    // Кнопки-блоки
+    readonly property int blockHeight: 46
+    readonly property int blockGap: 6
+    readonly property int blockRadius: 12
+    readonly property int blockPadding: 8
+    readonly property int blockBadgeSize: 28
+    readonly property int blockIconSize: 15
+    readonly property int blockIconGap: 8
+    readonly property int blockTitleFontSize: 11
+    readonly property int blockSubtitleFontSize: 9
+    readonly property real disabledOpacity: 0.45
+
+    // Ширина правой колонки блоков: левая колонка считается от неё
+    readonly property int rightColumnWidth: 134
+
+    // Правая колонка круглых кнопок: по высоте равна двум рядам блоков
+    readonly property int circleSize: 20
+    readonly property int circleIconSize: 12
+    readonly property int circleGap: 10
+
+    // Блок громкости: на всю ширину окна, ниже двух рядов
+    readonly property int soundHeight: 46
+    readonly property int soundTitleFontSize: 11
+    readonly property int soundIconSize: 12
+    readonly property int soundIconGap: 6
+    readonly property int sliderTrackHeight: 10
+    readonly property int sliderKnobSize: 12
+
+    // Блок уведомлений
+    readonly property int notificationsHeaderFontSize: 11
+    readonly property int notificationsIconSize: 14
+    readonly property int notificationsIconGap: 6
+    readonly property int notificationsPadding: 8
+    readonly property int notificationsEmptyFontSize: 10
+
+    // Попап Wi-Fi
+    readonly property int wifiGap: 6
+    readonly property int wifiTopHeight: 40
+    // 5 строк сетей по 22 плюс заголовок и отступ
+    readonly property int wifiMiddleHeight: 132
+    readonly property int wifiVpnHeight: 63
+    readonly property int wifiRowHeight: 22
+    readonly property int wifiRowRadius: 6
+    readonly property int wifiRowFontSize: 10
+    readonly property int wifiMetaFontSize: 8
+    readonly property int wifiIconSize: 13
+    readonly property int wifiSectionFontSize: 9
+    readonly property int wifiTopIconSize: 16
+    readonly property int wifiTopTitleFontSize: 12
+    readonly property int wifiTopSubtitleFontSize: 9
+    readonly property int wifiPasswordHeight: 58
+
+    // Попап Bluetooth
+    readonly property int bluetoothGap: 6
+    readonly property int bluetoothTopHeight: 40
+    readonly property int bluetoothBottomHeight: 30
+    readonly property int bluetoothRowHeight: 22
+    readonly property int bluetoothRowRadius: 6
+    readonly property int bluetoothRowFontSize: 10
+    readonly property int bluetoothMetaFontSize: 8
+    readonly property int bluetoothIconSize: 13
+    readonly property int bluetoothSectionFontSize: 9
+    readonly property int bluetoothTopIconSize: 16
+    readonly property int bluetoothTopTitleFontSize: 12
+    readonly property int bluetoothTopSubtitleFontSize: 9
+
+    // Попап Audio
+    readonly property int audioGap: 6
+    readonly property int audioTopHeight: 40
+    readonly property int audioTopIconSize: 16
+    readonly property int audioTopTitleFontSize: 11
+    readonly property int audioTopSubtitleFontSize: 9
+    readonly property int audioSectionHeight: 38
+    readonly property int audioSectionExpandedHeight: 78
+    readonly property int audioSectionGap: 4
+    readonly property int audioHeaderHeight: 16
+    readonly property int audioSliderHeight: 18
+    readonly property int audioDeviceRowHeight: 18
+    readonly property int audioAppRowHeight: 20
+    readonly property int audioIconSize: 13
+    readonly property int audioTitleFontSize: 10
+    readonly property int audioMetaFontSize: 8
+
+    // Попап Display
+    readonly property int displayCardHeight: 86
+    readonly property int displayCardRadius: 12
+    readonly property int displayCardPadding: 8
+    readonly property int displayCardGap: 8
+    readonly property int displayBadgeSize: 24
+    readonly property int displayIconSize: 14
+    readonly property int displayNameFontSize: 12
+    readonly property int displayMetaFontSize: 9
+    readonly property int displayLabelFontSize: 9
+    readonly property int displayScaleFontSize: 9
+    readonly property int displayScaleHeight: 18
+    readonly property int displayScaleGap: 4
+    readonly property int displayMainButtonSize: 18
+    readonly property int displayRowGap: 6
+}

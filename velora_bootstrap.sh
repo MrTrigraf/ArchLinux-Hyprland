@@ -115,7 +115,7 @@ PACMAN_PKGS=(
   less fastfetch btop wl-clipboard
 
   # Панель и лаунчер
-  quickshell rofi
+  quickshell
 
   # GUI-приложения
   firefox telegram-desktop obsidian
@@ -206,9 +206,14 @@ else
 fi
 
 # bluetooth — только при BT-адаптере (system-сервис).
+# Адаптер выключается при загрузке: AutoEnable=false. Включение — из Control Center.
 if has_bluetooth; then
   echo "[svc] Включаю bluetooth.service"
   sudo systemctl enable --now bluetooth.service
+  if [ -f /etc/bluetooth/main.conf ]; then
+    sudo sed -i 's/^#\?AutoEnable=.*/AutoEnable=false/' /etc/bluetooth/main.conf
+    sudo systemctl restart bluetooth.service
+  fi
 else
   echo "[svc] Пропускаю bluetooth.service"
 fi
@@ -363,6 +368,15 @@ link_safe "$SYSWATCH_DIR/failed-units-check.timer"   ~/.config/systemd/user/fail
 systemctl --user daemon-reload
 systemctl --user enable --now failed-units-check.timer
 echo "  [system-watchers] failed-units-check.timer активирован"
+
+# === 11б. gamemode ===
+# gamemode читает конфиг только из ~/.config/gamemode.ini.
+# Файл лежит в репозитории, наружу идёт симлинк.
+GAMEMODE_DIR="$VELORA_DIR/gamemode"
+
+chmod +x "$GAMEMODE_DIR/game-mode.fish"
+link_safe "$GAMEMODE_DIR/gamemode.ini" ~/.config/gamemode.ini
+echo "  [gamemode] game-mode.fish и gamemode.ini подключены"
 
 # === 12. Точка входа Hyprland ===
 # Не переключается автоматически: сначала проверка velora/hypr вручную.

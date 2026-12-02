@@ -6,7 +6,7 @@ import qs.surfaces.bar.widgets
 Row {
     id: section
 
-    // Сигнал наружу: попап Control Center подключим отдельным шагом
+    // Сигнал наружу: кнопка Control Center. Открывает окно Control Center.
     signal controlCenterClicked()
 
     // Множитель размера экрана, передаёт BarMain

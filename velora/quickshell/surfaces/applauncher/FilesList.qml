@@ -87,7 +87,7 @@ ListView {
             anchors.right: parent.right
             anchors.rightMargin: Math.round(8 * root.factor)
             anchors.verticalCenter: parent.verticalCenter
-            text: cell.modelData.name
+            text: cell.modelData.kind === "add" ? "" : cell.modelData.name
             color: cell.index === root.selectedIndex && root.paneActive
                 ? Theme.accent
                 : Theme.foreground

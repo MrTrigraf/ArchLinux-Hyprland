@@ -17,6 +17,8 @@ Singleton {
         if (mode === "apps" || mode === "files")
             root.mode = mode;
         ThemeLauncherState.close();
+        CalendarLauncherState.close();
+        ControlCenterState.close();
         root.opened = true;
     }
 

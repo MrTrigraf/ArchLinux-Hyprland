@@ -56,7 +56,7 @@ Rectangle {
 
     Behavior on phase {
         NumberAnimation {
-            duration: root.opened ? Style.animationOpen : Style.animationClose
+            duration: Style.animation(root.opened ? Style.animationOpen : Style.animationClose)
             easing.type: root.opened ? Easing.OutCubic : Easing.InCubic
         }
     }
@@ -67,21 +67,21 @@ Rectangle {
 
     Behavior on width {
         NumberAnimation {
-            duration: root.opened ? Style.animationOpen : Style.animationClose
+            duration: Style.animation(root.opened ? Style.animationOpen : Style.animationClose)
             easing.type: root.opened ? Easing.OutCubic : Easing.InCubic
         }
     }
 
     Behavior on height {
         NumberAnimation {
-            duration: root.opened ? Style.animationOpen : Style.animationClose
+            duration: Style.animation(root.opened ? Style.animationOpen : Style.animationClose)
             easing.type: root.opened ? Easing.OutCubic : Easing.InCubic
         }
     }
 
     Behavior on radius {
         NumberAnimation {
-            duration: root.opened ? Style.animationOpen : Style.animationClose
+            duration: Style.animation(root.opened ? Style.animationOpen : Style.animationClose)
             easing.type: Easing.OutCubic
         }
     }

@@ -9,6 +9,8 @@ Singleton {
 
     function open() {
         AppLauncherState.close();
+        CalendarLauncherState.close();
+        ControlCenterState.close();
         opened = true;
     }
 
@@ -17,6 +19,9 @@ Singleton {
     }
 
     function toggle() {
-        opened = !opened;
+        if (opened)
+            close();
+        else
+            open();
     }
 }

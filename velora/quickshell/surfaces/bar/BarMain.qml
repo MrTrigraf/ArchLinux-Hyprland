@@ -11,6 +11,8 @@ import qs.config
 import qs.services.desktop
 import qs.surfaces.applauncher
 import qs.surfaces.bar.sections
+import qs.surfaces.calendarlauncher
+import qs.surfaces.controlcenter
 import qs.surfaces.themelauncher
 import qs.theme
 
@@ -22,19 +24,26 @@ PanelWindow {
     // Аварийное включение: таймер в shell.qml не получил данные за 12 попыток
     property bool forceVisible: false
 
-    // Открыт любой из лаунчеров: обои/темы или приложения/файлы
-    readonly property bool launcherOpened: ThemeLauncherState.opened || AppLauncherState.opened
+    // Открыт любой из лаунчеров: обои/темы, приложения/файлы, календарь
+    // или Control Center
+    readonly property bool launcherOpened: ThemeLauncherState.opened
+        || AppLauncherState.opened || CalendarLauncherState.opened
+        || ControlCenterState.opened
 
     // Контент лаунчеров создаётся при первом открытии и остаётся загруженным:
     // выгрузка при закрытии экономит единицы МБ, но замедляет повторное открытие
     property bool themeLauncherLoaded: false
     property bool appLauncherLoaded: false
+    property bool calendarLauncherLoaded: false
+    property bool controlCenterLoaded: false
 
     Connections {
         target: ThemeLauncherState
         function onOpenedChanged() {
             if (ThemeLauncherState.opened)
                 root.themeLauncherLoaded = true;
+            else if (GameModeState.enabled)
+                root.themeLauncherLoaded = false;
         }
     }
 
@@ -43,6 +52,45 @@ PanelWindow {
         function onOpenedChanged() {
             if (AppLauncherState.opened)
                 root.appLauncherLoaded = true;
+            else if (GameModeState.enabled)
+                root.appLauncherLoaded = false;
+        }
+    }
+
+    Connections {
+        target: CalendarLauncherState
+        function onOpenedChanged() {
+            if (CalendarLauncherState.opened)
+                root.calendarLauncherLoaded = true;
+            else if (GameModeState.enabled)
+                root.calendarLauncherLoaded = false;
+        }
+    }
+
+    Connections {
+        target: ControlCenterState
+        function onOpenedChanged() {
+            if (ControlCenterState.opened)
+                root.controlCenterLoaded = true;
+            else if (GameModeState.enabled)
+                root.controlCenterLoaded = false;
+        }
+    }
+
+    // В игровом режиме закрываем окна и выгружаем их содержимое
+    Connections {
+        target: GameModeState
+        function onEnabledChanged() {
+            if (!GameModeState.enabled)
+                return;
+            ThemeLauncherState.close();
+            AppLauncherState.close();
+            CalendarLauncherState.close();
+            ControlCenterState.close();
+            root.themeLauncherLoaded = false;
+            root.appLauncherLoaded = false;
+            root.calendarLauncherLoaded = false;
+            root.controlCenterLoaded = false;
         }
     }
 
@@ -54,6 +102,27 @@ PanelWindow {
     MainBarConfig {
         id: config
     }
+
+    // Календарь имеет собственные размеры окна и оформление
+    CalendarLauncherConfig {
+        id: calendarConfig
+    }
+
+    // Control Center: своё скругление окна, размеры — общие из Style
+    ControlCenterConfig {
+        id: controlCenterConfig
+    }
+
+    // Окно панели остаётся не меньше общего окна лаунчеров:
+    // поверхность в нём анимируется, клики ограничивает маска
+    readonly property int windowWidthDesign: Math.max(Style.windowWidth, calendarConfig.width)
+    readonly property int windowHeightDesign: Math.max(Style.windowHeight, calendarConfig.height)
+
+    // Открыт именно календарь: поверхность берёт его размеры и прозрачность
+    readonly property bool calendarMode: CalendarLauncherState.opened
+
+    // Открыт именно Control Center: своё скругление окна
+    readonly property bool controlCenterMode: ControlCenterState.opened
 
     // Три якоря: верх, лево, право.
     // Противоположные якоря left+right принудительно задают ширину окна,
@@ -67,15 +136,15 @@ PanelWindow {
     // Размеры окна задаёт LauncherSurface: бар или развёрнутое окно
     margins {
         top: metrics.px(Style.topMargin)
-        left: Math.max(0, Math.round((root.targetScreen.width - metrics.px(Style.windowWidth)) / 2))
-        right: Math.max(0, Math.round((root.targetScreen.width - metrics.px(Style.windowWidth)) / 2))
+        left: Math.max(0, Math.round((root.targetScreen.width - metrics.px(root.windowWidthDesign)) / 2))
+        right: Math.max(0, Math.round((root.targetScreen.width - metrics.px(root.windowWidthDesign)) / 2))
         bottom: 0
     }
 
     // Окно постоянно размера развёрнутого вида: меняется только поверхность
     // внутри, поэтому анимация не дёргает композитор. Кликабельна только
     // сама поверхность — остальное проходит сквозь окно.
-    implicitHeight: metrics.px(Style.windowHeight)
+    implicitHeight: metrics.px(root.windowHeightDesign)
     // Кликабельна только сама поверхность
     mask: Region { item: surface }
 
@@ -108,10 +177,12 @@ PanelWindow {
         closedRadius: metrics.px(Style.barRadius)
         closedOpacity: config.opacity
         closedColor: Theme.selectionBackground
-        openWidth: metrics.px(Style.windowWidth)
-        openHeight: metrics.px(Style.windowHeight)
-        openRadius: metrics.px(Style.windowRadius)
-        openOpacity: Style.windowOpacity
+        openWidth: metrics.px(root.calendarMode ? calendarConfig.width : Style.windowWidth)
+        openHeight: metrics.px(root.calendarMode ? calendarConfig.height : Style.windowHeight)
+        openRadius: metrics.px(root.calendarMode
+            ? calendarConfig.radius
+            : (root.controlCenterMode ? controlCenterConfig.windowRadius : Style.windowRadius))
+        openOpacity: root.calendarMode ? calendarConfig.opacity : Style.windowOpacity
         openColor: Theme.background
         borderWidthPx: metrics.px(Style.borderWidth)
         borderColor: Theme.accent
@@ -134,6 +205,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             factor: metrics.factor
+            onClockClicked: CalendarLauncherState.toggle()
         }
 
         RightSection {
@@ -144,18 +216,21 @@ PanelWindow {
             factor: metrics.factor
             contentGap: config.rightContentGap
             controlCenterGlyph: config.controlCenterGlyph
+            onControlCenterClicked: ControlCenterState.toggle()
         }
 
         // Контент создаётся при первом открытии, дальше остаётся загруженным
         Loader {
             id: themeLauncherLoader
             anchors.fill: parent
-            active: ThemeLauncherState.opened || root.themeLauncherLoaded
+            active: ThemeLauncherState.opened
+                || (root.themeLauncherLoaded && !GameModeState.enabled)
             opacity: ThemeLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: ThemeLauncherState.opened ? Style.animationOpen : Style.animationClose
+                    duration: Style.animation(ThemeLauncherState.opened
+                        ? Style.animationOpen : Style.animationClose)
                     easing.type: Easing.OutCubic
                 }
             }
@@ -171,12 +246,14 @@ PanelWindow {
         Loader {
             id: appLauncherLoader
             anchors.fill: parent
-            active: AppLauncherState.opened || root.appLauncherLoaded
+            active: AppLauncherState.opened
+                || (root.appLauncherLoaded && !GameModeState.enabled)
             opacity: AppLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: AppLauncherState.opened ? Style.animationOpen : Style.animationClose
+                    duration: Style.animation(AppLauncherState.opened
+                        ? Style.animationOpen : Style.animationClose)
                     easing.type: Easing.OutCubic
                 }
             }
@@ -185,6 +262,53 @@ PanelWindow {
                 AppLauncherContent {
                     anchors.fill: parent
                     factor: metrics.factor
+                }
+            }
+        }
+
+        Loader {
+            id: calendarLauncherLoader
+            anchors.fill: parent
+            active: CalendarLauncherState.opened
+                || (root.calendarLauncherLoaded && !GameModeState.enabled)
+            opacity: CalendarLauncherState.opened ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.animation(CalendarLauncherState.opened
+                        ? Style.animationOpen : Style.animationClose)
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            sourceComponent: Component {
+                CalendarLauncherContent {
+                    anchors.fill: parent
+                    factor: metrics.factor
+                }
+            }
+        }
+
+        Loader {
+            id: controlCenterLoader
+            anchors.fill: parent
+            active: ControlCenterState.opened
+                || (root.controlCenterLoaded && !GameModeState.enabled)
+            opacity: ControlCenterState.opened ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.animation(ControlCenterState.opened
+                        ? Style.animationOpen : Style.animationClose)
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            sourceComponent: Component {
+                ControlCenterContent {
+                    anchors.fill: parent
+                    factor: metrics.factor
+                    panelWindow: root
                 }
             }
         }

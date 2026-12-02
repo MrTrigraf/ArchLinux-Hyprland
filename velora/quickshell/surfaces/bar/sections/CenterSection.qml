@@ -5,6 +5,9 @@ import qs.surfaces.bar.widgets
 Item {
     id: section
 
+    // Сигнал наружу: часы. Открывает окно календаря.
+    signal clockClicked()
+
     // Множитель размера экрана, передаёт BarMain
     property real factor: 1
 
@@ -15,5 +18,6 @@ Item {
         id: clock
         anchors.centerIn: parent
         factor: section.factor
+        onClicked: section.clockClicked()
     }
 }

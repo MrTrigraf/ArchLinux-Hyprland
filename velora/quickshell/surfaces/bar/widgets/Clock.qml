@@ -1,4 +1,5 @@
 // Часы главного бара: только время, формат ЧЧ:ММ.
+// Клик открывает окно календаря.
 import QtQuick
 import Quickshell
 import qs.theme
@@ -12,6 +13,8 @@ Text {
     // Размер текста в design-пикселях при 96 PPI
     readonly property int fontSize: 15
 
+    signal clicked()
+
     font.family: Style.fontFamily
     font.pixelSize: Math.round(fontSize * factor)
     color: Theme.foreground
@@ -22,5 +25,11 @@ Text {
     SystemClock {
         id: systemClock
         precision: SystemClock.Minutes
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: clock.clicked()
     }
 }

@@ -37,7 +37,7 @@ Item {
         color: hover.hovered ? Theme.accent : Theme.foreground
 
         Behavior on color {
-            ColorAnimation { duration: 120 }
+            ColorAnimation { duration: Style.animation(120) }
         }
     }
 

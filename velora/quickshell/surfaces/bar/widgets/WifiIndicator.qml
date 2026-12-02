@@ -12,8 +12,10 @@ Text {
     // Размер значка в design-пикселях при 96 PPI
     readonly property int iconSize: 16
 
-    // Глиф по состоянию сети
+    // Глиф по состоянию сети: кабель, Wi-Fi или нет связи
     readonly property string glyph: {
+        if (NetworkStatus.wiredPrimary)
+            return "lan";
         if (!NetworkStatus.available)
             return "signal_wifi_off";
         if (!NetworkStatus.enabled)

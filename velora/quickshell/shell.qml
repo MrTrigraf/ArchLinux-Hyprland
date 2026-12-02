@@ -1,4 +1,5 @@
 //@ pragma ShellId velora
+//@ pragma UseQApplication
 
 import QtQuick
 import Quickshell
@@ -43,6 +44,57 @@ ShellRoot {
 
         function close(): void {
             AppLauncherState.close();
+        }
+    }
+
+    // Окно календаря
+    IpcHandler {
+        target: "calendar"
+
+        function toggle(): void {
+            CalendarLauncherState.toggle();
+        }
+
+        function open(): void {
+            CalendarLauncherState.open();
+        }
+
+        function close(): void {
+            CalendarLauncherState.close();
+        }
+    }
+
+    // Control Center
+    IpcHandler {
+        target: "controlcenter"
+
+        function toggle(): void {
+            ControlCenterState.toggle();
+        }
+
+        function open(): void {
+            ControlCenterState.open();
+        }
+
+        function close(): void {
+            ControlCenterState.close();
+        }
+    }
+
+    // Игровой режим
+    IpcHandler {
+        target: "gamemode"
+
+        function on(): void {
+            GameModeState.enable();
+        }
+
+        function off(): void {
+            GameModeState.disable();
+        }
+
+        function toggle(): void {
+            GameModeState.toggle();
         }
     }
     // lastIpcObject заполняется только после refreshMonitors().
