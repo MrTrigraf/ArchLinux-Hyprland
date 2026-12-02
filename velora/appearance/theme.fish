@@ -32,7 +32,6 @@ set -g THEME_SCRIPT $script
 set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/hypr/theme.lua \
     $VELORA_ROOT/hypr/wallpaper.lua \
-    $VELORA_ROOT/rofi/colors.rasi \
     $VELORA_ROOT/hyprlock/theme.colors \
     $VELORA_ROOT/hyprlock/wallpaper.conf \
     $VELORA_ROOT/cmus/current.theme \
@@ -40,7 +39,8 @@ set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/appearance/gtk/gtk-3.0/gtk.css \
     $VELORA_ROOT/appearance/gtk/gtk-4.0/gtk.css \
     $VELORA_ROOT/appearance/qt/qt5ct/colors/velora.conf \
-    $VELORA_ROOT/appearance/qt/qt6ct/colors/velora.conf
+    $VELORA_ROOT/appearance/qt/qt6ct/colors/velora.conf \
+    $VELORA_ROOT/quickshell/theme/Theme.qml
 
 if not test -d $THEME_ROOT
     echo "Ошибка: нет папки тем $THEME_ROOT" >&2
@@ -297,6 +297,19 @@ function _theme_reload_live
         or true
     end
     echo "GTK-приложения применят тему после перезапуска"
+
+    # Обои темы применяет сам theme set: перезагрузка Quickshell
+    # не должна прерывать эту операцию.
+    set -l wall (_theme_meta wallpaper)
+    set -l theme_name (_theme_meta name)
+    if test -n "$wall"; and test -n "$theme_name"; and command -q awww
+        set -l wallpaper $THEME_ROOT/$theme_name/wallpapers/$wall
+        if test -f $wallpaper
+            # Флаги заданы явно: theme.fish может работать без окружения Hyprland
+            awww img --transition-type fade --transition-duration 0.4 --transition-fps 60 $wallpaper
+            or true
+        end
+    end
     return 0
 end
 

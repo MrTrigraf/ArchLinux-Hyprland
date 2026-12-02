@@ -1,0 +1,7 @@
+singleton NetworkStatus 1.0 NetworkStatus.qml
+singleton BatteryStatus 1.0 BatteryStatus.qml
+singleton BluetoothStatus 1.0 BluetoothStatus.qml
+singleton TrayItems 1.0 TrayItems.qml
+singleton MainMonitor 1.0 MainMonitor.qml
+singleton VpnStatus 1.0 VpnStatus.qml
+singleton AudioStatus 1.0 AudioStatus.qml

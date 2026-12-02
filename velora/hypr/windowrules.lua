@@ -5,13 +5,38 @@
 -- WORKSPACES
 -- ============================================================================
 
--- Persistent workspaces 1..5.
-for i = 1, 5 do
-  hl.workspace_rule({
-    workspace  = tostring(i),
-    persistent = true,
-  })
+-- Persistent workspaces и привязка к мониторам.
+-- 1..5 — главный монитор, 6..10 — второй.
+-- hl.get_monitors() при отсутствии композитора возвращает пустой список,
+-- поэтому вызов защищён pcall: verify-config не должен падать.
+local function apply_workspace_monitors()
+  local ok, monitors = pcall(hl.get_monitors)
+  if not ok or type(monitors) ~= "table" or #monitors == 0 then
+    return
+  end
+
+  local main = monitors[1]
+  local second = monitors[2]
+
+  for i = 1, 10 do
+    local monitor = (i <= 5) and main or second
+    if monitor and monitor.name then
+      hl.workspace_rule({
+        workspace  = tostring(i),
+        persistent = true,
+        monitor    = monitor.name,
+      })
+    elseif i <= 5 then
+      -- Один монитор: первые пять остаются на нём
+      hl.workspace_rule({
+        workspace  = tostring(i),
+        persistent = true,
+      })
+    end
+  end
 end
+
+apply_workspace_monitors()
 
 -- ============================================================================
 -- GLOBAL RULES

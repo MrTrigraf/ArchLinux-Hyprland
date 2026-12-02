@@ -15,9 +15,9 @@ end
 hl.config({
     general = {
         gaps_in  = 3,
-        gaps_out = 4, --{10, 20, 10, 20} top,right,bottom,left
+        gaps_out = { top = 0, left = 2, right = 2, bottom = 2 },
 
-        border_size = 2,
+        border_size = 1,
 
         col = {
             active_border   = theme.active_border,
@@ -31,7 +31,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 8,
+        rounding       = 2,
         rounding_power = 10,
 
         active_opacity   = 1.0,
