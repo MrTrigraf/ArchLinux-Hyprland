@@ -5,3 +5,5 @@ singleton TrayItems 1.0 TrayItems.qml
 singleton MainMonitor 1.0 MainMonitor.qml
 singleton VpnStatus 1.0 VpnStatus.qml
 singleton AudioStatus 1.0 AudioStatus.qml
+singleton PowerStatus 1.0 PowerStatus.qml
+singleton PlayerStatus 1.0 PlayerStatus.qml

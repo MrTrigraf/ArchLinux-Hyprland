@@ -17,7 +17,13 @@ Item {
     // Интерактивность: перетаскивание и колесо
     property bool interactive: true
 
+    // Колесо отдельно: перемотке оно не нужно
+    property bool wheelEnabled: true
+
     signal moved(real value)
+
+    // Отпускание бегунка: используется для перемотки и подобных действий
+    signal released(real value)
 
     implicitHeight: Math.round(Math.max(root.trackHeight, root.knobSize) * root.factor)
 
@@ -69,10 +75,12 @@ Item {
             if (pressed)
                 root.moved(root.valueAt(mouse.x));
         }
+        onReleased: (mouse) => root.released(root.valueAt(mouse.x))
+        onCanceled: root.released(root.value)
     }
 
     WheelHandler {
-        enabled: root.interactive
+        enabled: root.interactive && root.wheelEnabled
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: (event) => {
             const step = event.angleDelta.y > 0 ? 0.05 : -0.05;

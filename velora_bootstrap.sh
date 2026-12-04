@@ -151,12 +151,13 @@ PACMAN_PKGS=(
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
 # === 2a. Пакеты по модулям железа ===
-# Батарея → power-profiles-daemon (управление CPU-профилями через ACPI).
+# Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
+# (управление CPU-профилями через ACPI).
 if has_battery; then
-  echo "[detect] батарея обнаружена — ставлю power-profiles-daemon"
-  sudo pacman -S --needed --noconfirm power-profiles-daemon
+  echo "[detect] батарея обнаружена — ставлю upower power-profiles-daemon"
+  sudo pacman -S --needed --noconfirm upower power-profiles-daemon
 else
-  echo "[detect] батареи нет — пропускаю power-profiles-daemon"
+  echo "[detect] батареи нет — пропускаю upower power-profiles-daemon"
 fi
 
 # Подсветка → brightnessctl (управление яркостью встроенной панели).
@@ -197,12 +198,12 @@ yay -S --needed --noconfirm "${AUR_PKGS[@]}"
 # PipeWire — всегда (аудио-стек, user-сервисы).
 systemctl --user enable --now pipewire pipewire-pulse wireplumber
 
-# power-profiles-daemon — только при батарее (system-сервис).
+# upower и power-profiles-daemon — только при батарее (system-сервисы).
 if has_battery; then
-  echo "[svc] Включаю power-profiles-daemon.service"
-  sudo systemctl enable --now power-profiles-daemon.service
+  echo "[svc] Включаю upower.service power-profiles-daemon.service"
+  sudo systemctl enable --now upower.service power-profiles-daemon.service
 else
-  echo "[svc] Пропускаю power-profiles-daemon"
+  echo "[svc] Пропускаю upower power-profiles-daemon"
 fi
 
 # bluetooth — только при BT-адаптере (system-сервис).

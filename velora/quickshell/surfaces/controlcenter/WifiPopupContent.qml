@@ -17,7 +17,7 @@ Item {
 
     readonly property int gap: Math.round(config.wifiGap * root.factor)
     readonly property int rowHeight: Math.round(config.wifiRowHeight * root.factor)
-    readonly property int rowRadius: Math.round(config.wifiRowRadius * root.factor)
+    readonly property int rowRadius: config.wifiRowRadius
 
     ControlCenterConfig {
         id: config
@@ -74,7 +74,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: Math.round(config.wifiTopHeight * root.factor)
-        radius: Math.round(10 * root.factor)
+        radius: 5
         color: Theme.selectionBackground
 
         Text {
@@ -355,7 +355,7 @@ Item {
                 anchors.bottom: parent.bottom
                 height: Math.round(config.wifiPasswordHeight * root.factor)
                 visible: root.pendingNetwork !== null
-                radius: Math.round(8 * root.factor)
+                radius: 5
                 color: Qt.darker(Theme.background, 1.2)
                 border.width: Math.round(root.factor)
                 border.color: Theme.accent
@@ -394,7 +394,7 @@ Item {
                     anchors.top: parent.top
                     anchors.topMargin: Math.round(18 * root.factor)
                     height: Math.round(18 * root.factor)
-                    radius: Math.round(5 * root.factor)
+                    radius: 5
                     color: Theme.background
 
                     TextInput {
@@ -430,7 +430,7 @@ Item {
                     Rectangle {
                         width: Math.round(46 * root.factor)
                         height: Math.round(16 * root.factor)
-                        radius: Math.round(4 * root.factor)
+                        radius: 5
                         color: cancelHover.hovered
                             ? Qt.lighter(Theme.selectionBackground, 1.15)
                             : "transparent"
@@ -463,7 +463,7 @@ Item {
                     Rectangle {
                         width: Math.round(64 * root.factor)
                         height: Math.round(16 * root.factor)
-                        radius: Math.round(4 * root.factor)
+                        radius: 5
                         color: connectHover.hovered
                             ? Qt.lighter(Theme.accent, 1.1)
                             : Theme.accent

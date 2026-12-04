@@ -9,7 +9,7 @@ GridView {
     property int cardWidth: 150
     property int cardHeight: 92
     property int cardGap: 10
-    property int cardRadius: 8
+    property int cardRadius: 5
     property int labelHeight: 16
     property int labelGap: 4
     property int selectedIndex: 0
@@ -34,7 +34,7 @@ GridView {
             id: thumb
             width: parent.width
             height: Math.round(root.cardHeight * root.factor)
-            radius: Math.round(root.cardRadius * root.factor)
+            radius: root.cardRadius
             color: Theme.selectionBackground
             clip: true
 

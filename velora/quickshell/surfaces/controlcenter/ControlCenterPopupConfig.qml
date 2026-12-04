@@ -7,7 +7,7 @@ QtObject {
     // Размер окна попапа, общий для всех разделов
     readonly property int width: 310
     readonly property int height: 300
-    readonly property int radius: 16
+    readonly property int radius: 5
     readonly property real opacity: 0.97
 
     // Внутренние отступы и заголовок

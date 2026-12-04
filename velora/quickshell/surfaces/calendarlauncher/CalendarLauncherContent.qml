@@ -246,7 +246,7 @@ Item {
                     // Сегодняшняя дата: заливка акцентом
                     Rectangle {
                         anchors.fill: parent
-                        radius: Math.round(config.dayRadius * root.factor)
+                        radius: config.dayRadius
                         color: cell.modelData.today ? Theme.accent : "transparent"
                     }
 

@@ -9,7 +9,7 @@ Item {
     property int iconSize: 20
     property int fontSize: 11
     property int tabGap: 10
-    property int radius: 8
+    property int radius: 5
 
     property int activeTab: 0
     property int cursorTab: 0
@@ -37,7 +37,7 @@ Item {
 
                 width: root.width
                 height: Math.round(64 * root.factor)
-                radius: Math.round(root.radius * root.factor)
+                radius: root.radius
                 color: index === root.activeTab
                     ? Theme.selectionBackground
                     : (index === root.cursorTab ? Theme.color0 : "transparent")

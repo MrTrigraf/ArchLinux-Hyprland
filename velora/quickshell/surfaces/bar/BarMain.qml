@@ -30,12 +30,51 @@ PanelWindow {
         || AppLauncherState.opened || CalendarLauncherState.opened
         || ControlCenterState.opened
 
-    // Контент лаунчеров создаётся при первом открытии и остаётся загруженным:
-    // выгрузка при закрытии экономит единицы МБ, но замедляет повторное открытие
+    // Окно обоев и тем остаётся загруженным после закрытия.
+    // Остальные лаунчеры выгружаются после анимации закрытия.
     property bool themeLauncherLoaded: false
     property bool appLauncherLoaded: false
     property bool calendarLauncherLoaded: false
     property bool controlCenterLoaded: false
+
+    // Защита от простоя: отдельной поверхности нет, используется окно бара
+    IdleInhibitor {
+        window: root
+        enabled: IdleInhibitState.enabled
+    }
+
+    // Выгрузка после анимации закрытия. Ждём длительность анимации,
+    // иначе содержимое исчезает без плавного сжатия поверхности.
+    // Окно обоев и тем остаётся загруженным по решению пользователя.
+    Timer {
+        id: appUnloadTimer
+
+        interval: Style.animation(Style.animationClose) + 20
+        onTriggered: {
+            if (!AppLauncherState.opened && !GameModeState.enabled)
+                root.appLauncherLoaded = false;
+        }
+    }
+
+    Timer {
+        id: calendarUnloadTimer
+
+        interval: Style.animation(Style.animationClose) + 20
+        onTriggered: {
+            if (!CalendarLauncherState.opened && !GameModeState.enabled)
+                root.calendarLauncherLoaded = false;
+        }
+    }
+
+    Timer {
+        id: controlCenterUnloadTimer
+
+        interval: Style.animation(Style.animationClose) + 20
+        onTriggered: {
+            if (!ControlCenterState.opened && !GameModeState.enabled)
+                root.controlCenterLoaded = false;
+        }
+    }
 
     Connections {
         target: ThemeLauncherState
@@ -50,30 +89,48 @@ PanelWindow {
     Connections {
         target: AppLauncherState
         function onOpenedChanged() {
-            if (AppLauncherState.opened)
+            if (AppLauncherState.opened) {
                 root.appLauncherLoaded = true;
-            else if (GameModeState.enabled)
+                appUnloadTimer.stop();
+                return;
+            }
+            if (GameModeState.enabled) {
                 root.appLauncherLoaded = false;
+                return;
+            }
+            appUnloadTimer.restart();
         }
     }
 
     Connections {
         target: CalendarLauncherState
         function onOpenedChanged() {
-            if (CalendarLauncherState.opened)
+            if (CalendarLauncherState.opened) {
                 root.calendarLauncherLoaded = true;
-            else if (GameModeState.enabled)
+                calendarUnloadTimer.stop();
+                return;
+            }
+            if (GameModeState.enabled) {
                 root.calendarLauncherLoaded = false;
+                return;
+            }
+            calendarUnloadTimer.restart();
         }
     }
 
     Connections {
         target: ControlCenterState
         function onOpenedChanged() {
-            if (ControlCenterState.opened)
+            if (ControlCenterState.opened) {
                 root.controlCenterLoaded = true;
-            else if (GameModeState.enabled)
+                controlCenterUnloadTimer.stop();
+                return;
+            }
+            if (GameModeState.enabled) {
                 root.controlCenterLoaded = false;
+                return;
+            }
+            controlCenterUnloadTimer.restart();
         }
     }
 
@@ -87,6 +144,9 @@ PanelWindow {
             AppLauncherState.close();
             CalendarLauncherState.close();
             ControlCenterState.close();
+            appUnloadTimer.stop();
+            calendarUnloadTimer.stop();
+            controlCenterUnloadTimer.stop();
             root.themeLauncherLoaded = false;
             root.appLauncherLoaded = false;
             root.calendarLauncherLoaded = false;
@@ -174,14 +234,14 @@ PanelWindow {
         opened: root.launcherOpened
         closedWidth: metrics.px(config.width)
         closedHeight: metrics.px(config.height)
-        closedRadius: metrics.px(Style.barRadius)
+        closedRadius: Style.barRadius
         closedOpacity: config.opacity
         closedColor: Theme.selectionBackground
         openWidth: metrics.px(root.calendarMode ? calendarConfig.width : Style.windowWidth)
         openHeight: metrics.px(root.calendarMode ? calendarConfig.height : Style.windowHeight)
-        openRadius: metrics.px(root.calendarMode
+        openRadius: root.calendarMode
             ? calendarConfig.radius
-            : (root.controlCenterMode ? controlCenterConfig.windowRadius : Style.windowRadius))
+            : (root.controlCenterMode ? controlCenterConfig.windowRadius : Style.windowRadius)
         openOpacity: root.calendarMode ? calendarConfig.opacity : Style.windowOpacity
         openColor: Theme.background
         borderWidthPx: metrics.px(Style.borderWidth)

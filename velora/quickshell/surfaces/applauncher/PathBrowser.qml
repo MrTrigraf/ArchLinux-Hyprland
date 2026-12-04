@@ -281,7 +281,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: Math.round(4 * root.factor)
+                radius: 5
                 color: cell.index === root.selectedIndex
                     ? Theme.selectionBackground
                     : "transparent"

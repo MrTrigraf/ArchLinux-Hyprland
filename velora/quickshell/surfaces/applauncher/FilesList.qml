@@ -14,7 +14,7 @@ ListView {
     property bool paneActive: true
     property int rowHeight: 24
     property int rowGap: 2
-    property int rowRadius: 4
+    property int rowRadius: 5
     property int rowIconSize: 15
     property int rowFontSize: 13
     property int addIconSize: 22
@@ -44,7 +44,7 @@ ListView {
 
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(root.rowRadius * root.factor)
+            radius: root.rowRadius
             color: cell.index === root.selectedIndex && root.paneActive
                 ? Theme.selectionBackground
                 : "transparent"

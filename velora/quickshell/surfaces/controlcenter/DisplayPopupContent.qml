@@ -86,7 +86,7 @@ Item {
 
                 width: column.width
                 height: root.cardHeight
-                radius: Math.round(config.displayCardRadius * root.factor)
+                radius: config.displayCardRadius
                 color: Theme.selectionBackground
 
                 // Клики внутри карточки не закрывают попап
@@ -160,7 +160,7 @@ Item {
                     anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
                     width: Math.round(config.displayMainButtonSize * root.factor)
                     height: width
-                    radius: Math.round(5 * root.factor)
+                    radius: 5
                     color: card.isMain ? Theme.accent : Theme.background
                     border.width: card.isMain ? 0 : Math.round(root.factor)
                     border.color: Theme.selectionForeground
@@ -215,7 +215,7 @@ Item {
                                 (scaleRow.width - scaleRow.spacing * (Config.scaleValues.length - 1))
                                 / Config.scaleValues.length))
                             height: Math.round(config.displayScaleHeight * root.factor)
-                            radius: Math.round(4 * root.factor)
+                            radius: 5
                             color: current ? Theme.accent : Theme.background
                             border.width: current ? 0 : Math.round(root.factor)
                             border.color: Theme.selectionForeground

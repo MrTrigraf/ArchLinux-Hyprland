@@ -29,12 +29,12 @@ Singleton {
     readonly property int barWidth: 235
     readonly property int barHeight: 25
     readonly property real barOpacity: 0.93
-    readonly property int barRadius: 6
+    readonly property int barRadius: 5
 
     // ==== Раскрытое окно: обои/темы и лаунчер ====
     readonly property int windowWidth: 340
     readonly property int windowHeight: 318
-    readonly property int windowRadius: 12
+    readonly property int windowRadius: 5
     readonly property real windowOpacity: 0.97
     readonly property int windowPadding: 14
     readonly property int windowGap: 12
@@ -61,5 +61,5 @@ Singleton {
     readonly property int tabIconSize: 25
     readonly property int tabFontSize: 11
     readonly property int tabGap: 10
-    readonly property int tabRadius: 4
+    readonly property int tabRadius: 5
 }

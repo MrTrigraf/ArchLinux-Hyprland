@@ -13,7 +13,7 @@ Item {
 
     readonly property int gap: Math.round(config.bluetoothGap * root.factor)
     readonly property int rowHeight: Math.round(config.bluetoothRowHeight * root.factor)
-    readonly property int rowRadius: Math.round(config.bluetoothRowRadius * root.factor)
+    readonly property int rowRadius: config.bluetoothRowRadius
 
     ControlCenterConfig {
         id: config
@@ -59,7 +59,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: Math.round(config.bluetoothTopHeight * root.factor)
-        radius: Math.round(10 * root.factor)
+        radius: 5
         color: Theme.selectionBackground
 
         Text {
@@ -329,7 +329,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: Math.round(config.bluetoothBottomHeight * root.factor)
-        radius: Math.round(config.bluetoothRowRadius * root.factor)
+        radius: config.bluetoothRowRadius
         color: settingsHover.hovered
             ? Qt.lighter(Theme.selectionBackground, 1.15)
             : Theme.selectionBackground

@@ -7,7 +7,7 @@ QtObject {
     readonly property int cardWidth: 230
     readonly property int cardHeight: 92
     readonly property int cardGap: 10
-    readonly property int cardRadius: 4
+    readonly property int cardRadius: 5
     readonly property int labelHeight: 16
     readonly property int labelGap: 4
 }
