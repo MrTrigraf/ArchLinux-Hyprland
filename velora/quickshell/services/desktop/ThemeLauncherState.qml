@@ -11,6 +11,7 @@ Singleton {
         AppLauncherState.close();
         CalendarLauncherState.close();
         ControlCenterState.close();
+        NotificationLauncherState.close();
         opened = true;
     }
 

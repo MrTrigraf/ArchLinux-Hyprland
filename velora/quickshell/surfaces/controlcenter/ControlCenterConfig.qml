@@ -78,6 +78,22 @@ QtObject {
     readonly property int notificationsIconGap: 6
     readonly property int notificationsPadding: 8
     readonly property int notificationsEmptyFontSize: 10
+    // Строка списка уведомлений
+    readonly property int notificationsRowHeight: 30
+    readonly property int notificationsRowGap: 4
+    readonly property int notificationsRowIconSize: 14
+    readonly property int notificationsCloseSize: 14
+    readonly property int notificationsExpandSize: 14
+    readonly property int notificationsExpandIconSize: 12
+    readonly property int notificationsSummaryFontSize: 10
+    readonly property int notificationsBodyFontSize: 9
+
+    // Попап одного уведомления
+    readonly property int notificationPopupIconSize: 22
+    readonly property int notificationPopupHeaderHeight: 44
+    readonly property int notificationPopupTitleFontSize: 12
+    readonly property int notificationPopupMetaFontSize: 9
+    readonly property int notificationPopupBodyFontSize: 10
 
     // Попап Wi-Fi
     readonly property int wifiGap: 6

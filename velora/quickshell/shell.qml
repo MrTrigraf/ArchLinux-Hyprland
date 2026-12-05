@@ -6,9 +6,14 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services.desktop
+import qs.services.system
 import qs.surfaces.bar
 
 ShellRoot {
+    // Сервер уведомлений должен стартовать вместе с оболочкой,
+    // а не при первом открытии Control Center
+    readonly property var notifications: Notifications
+
     // Окно обоев и тем
     IpcHandler {
         target: "theme"
@@ -81,6 +86,31 @@ ShellRoot {
         }
     }
 
+    // Уведомления
+    IpcHandler {
+        target: "notifications"
+
+        function toggleDnd(): void {
+            Notifications.toggleDoNotDisturb();
+        }
+
+        function toggleSound(): void {
+            Notifications.toggleSoundMuted();
+        }
+
+        function dismissAll(): void {
+            Notifications.dismissAll();
+        }
+
+        function clearHistory(): void {
+            Notifications.clearHistory();
+        }
+
+        function clearAll(): void {
+            Notifications.clearAll();
+        }
+    }
+
     // Игровой режим
     IpcHandler {
         target: "gamemode"
@@ -149,6 +179,19 @@ ShellRoot {
         delegate: BarMain {
             property ShellScreen modelData
             targetScreen: modelData
+            // Лаунчер уведомлений показывается только на главном мониторе
+            mainScreen: {
+                const screens = Quickshell.screens;
+                if (screens.length === 0)
+                    return false;
+                if (MainMonitor.name !== "") {
+                    for (let i = 0; i < screens.length; i++) {
+                        if (screens[i].name === MainMonitor.name)
+                            return modelData.name === MainMonitor.name;
+                    }
+                }
+                return modelData.name === screens[0].name;
+            }
             // Если данные так и не пришли — показать бар с factor = 1
             forceVisible: monitorRefresh.attempts >= monitorRefresh.maxAttempts
         }

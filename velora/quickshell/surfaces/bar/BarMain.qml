@@ -13,6 +13,7 @@ import qs.surfaces.applauncher
 import qs.surfaces.bar.sections
 import qs.surfaces.calendarlauncher
 import qs.surfaces.controlcenter
+import qs.surfaces.notificationlauncher
 import qs.surfaces.themelauncher
 import qs.theme
 
@@ -24,11 +25,22 @@ PanelWindow {
     // Аварийное включение: таймер в shell.qml не получил данные за 12 попыток
     property bool forceVisible: false
 
-    // Открыт любой из лаунчеров: обои/темы, приложения/файлы, календарь
-    // или Control Center
-    readonly property bool launcherOpened: ThemeLauncherState.opened
+    // Главный монитор: уведомления показываются только на нём
+    property bool mainScreen: false
+
+    // Открыт интерактивный лаунчер: обои/темы, приложения/файлы,
+    // календарь или Control Center. Только они забирают клавиатуру.
+    readonly property bool interactiveOpened: ThemeLauncherState.opened
         || AppLauncherState.opened || CalendarLauncherState.opened
         || ControlCenterState.opened
+
+    // Лаунчер уведомлений показывается только на главном мониторе
+    readonly property bool notificationShown: NotificationLauncherState.opened
+        && root.mainScreen
+
+    // Открыт любой из лаунчеров
+    readonly property bool launcherOpened: root.interactiveOpened
+        || root.notificationShown
 
     // Окно обоев и тем остаётся загруженным после закрытия.
     // Остальные лаунчеры выгружаются после анимации закрытия.
@@ -36,6 +48,7 @@ PanelWindow {
     property bool appLauncherLoaded: false
     property bool calendarLauncherLoaded: false
     property bool controlCenterLoaded: false
+    property bool notificationLauncherLoaded: false
 
     // Защита от простоя: отдельной поверхности нет, используется окно бара
     IdleInhibitor {
@@ -73,6 +86,16 @@ PanelWindow {
         onTriggered: {
             if (!ControlCenterState.opened && !GameModeState.enabled)
                 root.controlCenterLoaded = false;
+        }
+    }
+
+    Timer {
+        id: notificationUnloadTimer
+
+        interval: Style.animation(Style.animationClose) + 20
+        onTriggered: {
+            if (!NotificationLauncherState.opened && !GameModeState.enabled)
+                root.notificationLauncherLoaded = false;
         }
     }
 
@@ -134,6 +157,23 @@ PanelWindow {
         }
     }
 
+    Connections {
+        target: NotificationLauncherState
+        function onOpenedChanged() {
+            if (NotificationLauncherState.opened) {
+                if (root.mainScreen)
+                    root.notificationLauncherLoaded = true;
+                notificationUnloadTimer.stop();
+                return;
+            }
+            if (GameModeState.enabled) {
+                root.notificationLauncherLoaded = false;
+                return;
+            }
+            notificationUnloadTimer.restart();
+        }
+    }
+
     // В игровом режиме закрываем окна и выгружаем их содержимое
     Connections {
         target: GameModeState
@@ -144,13 +184,16 @@ PanelWindow {
             AppLauncherState.close();
             CalendarLauncherState.close();
             ControlCenterState.close();
+            NotificationLauncherState.close();
             appUnloadTimer.stop();
             calendarUnloadTimer.stop();
             controlCenterUnloadTimer.stop();
+            notificationUnloadTimer.stop();
             root.themeLauncherLoaded = false;
             root.appLauncherLoaded = false;
             root.calendarLauncherLoaded = false;
             root.controlCenterLoaded = false;
+            root.notificationLauncherLoaded = false;
         }
     }
 
@@ -173,16 +216,51 @@ PanelWindow {
         id: controlCenterConfig
     }
 
+    // Лаунчер уведомлений: свои ширина, высота и время показа
+    NotificationLauncherConfig {
+        id: notificationConfig
+    }
+
     // Окно панели остаётся не меньше общего окна лаунчеров:
     // поверхность в нём анимируется, клики ограничивает маска
-    readonly property int windowWidthDesign: Math.max(Style.windowWidth, calendarConfig.width)
-    readonly property int windowHeightDesign: Math.max(Style.windowHeight, calendarConfig.height)
+    readonly property int windowWidthDesign: Math.max(Style.windowWidth,
+        calendarConfig.width, notificationConfig.width)
+    readonly property int windowHeightDesign: Math.max(Style.windowHeight,
+        calendarConfig.height, notificationConfig.maxHeight)
 
     // Открыт именно календарь: поверхность берёт его размеры и прозрачность
     readonly property bool calendarMode: CalendarLauncherState.opened
 
     // Открыт именно Control Center: своё скругление окна
     readonly property bool controlCenterMode: ControlCenterState.opened
+
+    // Открыт именно лаунчер уведомлений: свои размеры и прозрачность
+    readonly property bool notificationMode: root.notificationShown
+
+    readonly property int openWidthDesign: root.calendarMode
+        ? calendarConfig.width
+        : (root.notificationMode ? notificationConfig.width : Style.windowWidth)
+    readonly property int openHeightDesign: root.calendarMode
+        ? calendarConfig.height
+        : (root.notificationMode
+            ? notificationConfig.maxHeight : Style.windowHeight)
+    readonly property int openRadiusDesign: root.calendarMode
+        ? calendarConfig.radius
+        : (root.controlCenterMode ? controlCenterConfig.windowRadius
+        : (root.notificationMode ? notificationConfig.radius : Style.windowRadius))
+    readonly property real openOpacityDesign: root.calendarMode
+        ? calendarConfig.opacity
+        : (root.notificationMode ? notificationConfig.opacity : Style.windowOpacity)
+
+    // Высота уведомления по содержимому, в пределах minHeight..maxHeight
+    readonly property int notificationHeightPx: {
+        const item = notificationLauncherLoader.item;
+        if (!item)
+            return metrics.px(notificationConfig.minHeight);
+        return Math.max(metrics.px(notificationConfig.minHeight),
+            Math.min(metrics.px(notificationConfig.maxHeight),
+                item.implicitHeight));
+    }
 
     // Три якоря: верх, лево, право.
     // Противоположные якоря left+right принудительно задают ширину окна,
@@ -216,8 +294,10 @@ PanelWindow {
     aboveWindows: true
     WlrLayershell.layer: WlrLayer.Overlay
     // Клавиатурный фокус сразу при открытии, без движения мыши
-    // Фокус держится до конца анимации: смена на None сразу обрывает её
-    WlrLayershell.keyboardFocus: (root.launcherOpened || surface.active)
+    // Фокус держится до конца анимации: смена на None сразу обрывает её.
+    // Лаунчер уведомлений фокус не забирает: управление только мышью.
+    WlrLayershell.keyboardFocus: (root.interactiveOpened
+        || (surface.active && !root.notificationLauncherLoaded))
         ? WlrKeyboardFocus.Exclusive
         : WlrKeyboardFocus.None
 
@@ -237,15 +317,15 @@ PanelWindow {
         closedRadius: Style.barRadius
         closedOpacity: config.opacity
         closedColor: Theme.selectionBackground
-        openWidth: metrics.px(root.calendarMode ? calendarConfig.width : Style.windowWidth)
-        openHeight: metrics.px(root.calendarMode ? calendarConfig.height : Style.windowHeight)
-        openRadius: root.calendarMode
-            ? calendarConfig.radius
-            : (root.controlCenterMode ? controlCenterConfig.windowRadius : Style.windowRadius)
-        openOpacity: root.calendarMode ? calendarConfig.opacity : Style.windowOpacity
+        openWidth: metrics.px(root.openWidthDesign)
+        openHeight: root.notificationMode
+            ? root.notificationHeightPx : metrics.px(root.openHeightDesign)
+        openRadius: root.openRadiusDesign
+        openOpacity: root.openOpacityDesign
         openColor: Theme.background
         borderWidthPx: metrics.px(Style.borderWidth)
-        borderColor: Theme.accent
+        borderColor: root.notificationMode
+            ? Notifications.currentColor : Theme.accent
         borderAlpha: Style.borderOpacity
 
         LeftSection {
@@ -369,6 +449,30 @@ PanelWindow {
                     anchors.fill: parent
                     factor: metrics.factor
                     panelWindow: root
+                }
+            }
+        }
+
+        // Лаунчер уведомлений: только на главном мониторе
+        Loader {
+            id: notificationLauncherLoader
+            anchors.fill: parent
+            active: root.notificationShown
+                || (root.notificationLauncherLoaded && !GameModeState.enabled)
+            opacity: root.notificationShown ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.animation(root.notificationShown
+                        ? Style.animationOpen : Style.animationClose)
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            sourceComponent: Component {
+                NotificationLauncherContent {
+                    anchors.fill: parent
+                    factor: metrics.factor
                 }
             }
         }

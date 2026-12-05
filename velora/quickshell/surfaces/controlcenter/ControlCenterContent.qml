@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Services.Notifications
 import Quickshell.Widgets
 import qs.services.desktop
 import qs.services.system
@@ -34,6 +35,10 @@ Item {
     // Открыт попап Power поверх Control Center
     property bool powerOpened: false
 
+    // Открыт попап одного уведомления: полный текст
+    property bool notificationOpened: false
+    property var notificationItem: null
+
     // Кнопки питания развёрнуты из одной кнопки
     property bool powerExpanded: false
 
@@ -46,18 +51,21 @@ Item {
 
     readonly property bool anyPopupOpened: root.displayOpened
         || root.wifiOpened || root.bluetoothOpened || root.audioOpened
+        || root.notificationOpened
         || (root.powerOpened && root.powerAvailable)
     readonly property string activePopupName: root.displayOpened ? "display"
         : (root.wifiOpened ? "wifi"
         : (root.bluetoothOpened ? "bluetooth"
         : (root.audioOpened ? "audio"
+        : (root.notificationOpened ? "notification"
         : (root.powerOpened && root.powerAvailable
-            ? "power" : root.lastPopupName))))
+            ? "power" : root.lastPopupName)))))
     readonly property string popupTitle: root.activePopupName === "display" ? "Display"
         : (root.activePopupName === "wifi" ? "Wi-Fi"
         : (root.activePopupName === "bluetooth" ? "Bluetooth"
         : (root.activePopupName === "audio" ? "Audio"
-        : (root.activePopupName === "power" ? "Power" : ""))))
+        : (root.activePopupName === "notification" ? "Уведомление"
+        : (root.activePopupName === "power" ? "Power" : "")))))
 
     function closePopups() {
         root.displayOpened = false;
@@ -65,7 +73,34 @@ Item {
         root.bluetoothOpened = false;
         root.audioOpened = false;
         root.powerOpened = false;
+        root.notificationOpened = false;
     }
+
+    // Открыть попап одного уведомления, закрыв остальные
+    function openNotification(item) {
+        if (item === null || item === undefined)
+            return;
+        root.notificationItem = item;
+        root.displayOpened = false;
+        root.wifiOpened = false;
+        root.bluetoothOpened = false;
+        root.audioOpened = false;
+        root.powerOpened = false;
+        root.notificationOpened = true;
+    }
+
+    // Заявка из лаунчера в баре: открыть попап при открытии Control Center
+    function consumePendingNotification() {
+        if (!ControlCenterState.opened)
+            return;
+        const pending = ControlCenterState.pendingNotification;
+        if (pending === null || pending === undefined)
+            return;
+        ControlCenterState.pendingNotification = null;
+        root.openNotification(pending);
+    }
+
+    Component.onCompleted: root.consumePendingNotification()
 
     onDisplayOpenedChanged: {
         if (root.displayOpened)
@@ -89,6 +124,10 @@ Item {
     onPowerOpenedChanged: {
         if (root.powerOpened)
             root.lastPopupName = "power";
+    }
+    onNotificationOpenedChanged: {
+        if (root.notificationOpened)
+            root.lastPopupName = "notification";
     }
     onAnyPopupOpenedChanged: {
         if (root.anyPopupOpened)
@@ -123,6 +162,23 @@ Item {
         - root.topRowGap - root.blockHeight
         - root.sectionGap - root.soundHeight
         - root.sectionGap)
+
+    // Живые уведомления и сохранённые critical, без повторов.
+    // Живые идут от новых к старым, история уже в этом порядке.
+    readonly property var notificationItems: {
+        const result = [];
+        const live = Notifications.live;
+        for (let i = live.length - 1; i >= 0; i--) {
+            if (!live[i].transient)
+                result.push({ live: true, item: live[i] });
+        }
+        const history = Notifications.history;
+        for (let i = 0; i < history.length; i++) {
+            if (!Notifications.isRecordLive(history[i].uid))
+                result.push({ live: false, item: history[i] });
+        }
+        return result;
+    }
 
     // Глиф заряда: заполненность иконки по проценту
     readonly property string batteryGlyph: BatteryStatus.glyph
@@ -160,6 +216,8 @@ Item {
                 root.bluetoothOpened = false;
             else if (root.audioOpened)
                 root.audioOpened = false;
+            else if (root.notificationOpened)
+                root.notificationOpened = false;
             else if (root.powerOpened)
                 root.powerOpened = false;
             else if (root.powerExpanded)
@@ -179,7 +237,15 @@ Item {
                 root.audioOpened = false;
                 root.powerOpened = false;
                 root.powerExpanded = false;
+                root.notificationOpened = false;
+            } else {
+                root.consumePendingNotification();
             }
+        }
+
+        // Заявка пришла, когда Control Center уже открыт
+        function onPendingNotificationChanged() {
+            root.consumePendingNotification();
         }
     }
 
@@ -523,7 +589,11 @@ Item {
                     }
                 }
 
-                onClicked: IdleInhibitState.toggle()
+                onClicked: {
+                    IdleInhibitState.toggle();
+                    // После переключения ряд питания сворачивается обратно
+                    root.powerExpanded = false;
+                }
             }
 
             ControlCenterCircle {
@@ -877,7 +947,7 @@ Item {
         factor: root.factor
     }
 
-    // ==== Уведомления: заголовок с кнопками и пустое тело ====
+    // ==== Уведомления: живые и сохранённые critical ====
     Rectangle {
         id: notificationsBlock
 
@@ -888,6 +958,8 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
+        // Размер блока постоянный: при большом числе уведомлений
+        // прокручивается список внутри, а не весь Control Center
         height: root.notificationsHeight
         radius: config.blockRadius
         color: Theme.selectionBackground
@@ -918,29 +990,36 @@ Item {
             anchors.rightMargin: Math.round(config.notificationsPadding * root.factor)
             spacing: Math.round(config.notificationsIconGap * root.factor)
 
-            // Тишина для звука уведомлений
+            // Тишина для звука уведомлений, состояние в JSON
             ControlCenterIconButton {
                 factor: root.factor
-                glyph: "volume_off"
+                glyph: Notifications.soundMuted ? "volume_off" : "volume_up"
                 iconSize: config.notificationsIconSize
+                onClicked: Notifications.toggleSoundMuted()
             }
 
-            // Тишина для самих уведомлений
+            // Не беспокоить: обычные уведомления не раскрывают бар
             ControlCenterIconButton {
                 factor: root.factor
-                glyph: "notifications_off"
+                glyph: Notifications.doNotDisturb
+                    ? "notifications_off" : "notifications"
                 iconSize: config.notificationsIconSize
+                onClicked: Notifications.toggleDoNotDisturb()
             }
 
-            // Очистить список
+            // Очистить список: живые и историю
             ControlCenterIconButton {
                 factor: root.factor
                 glyph: "delete"
                 iconSize: config.notificationsIconSize
+                onClicked: Notifications.clearAll()
             }
         }
 
         Text {
+            id: notificationsEmpty
+
+            visible: root.notificationItems.length === 0
             anchors.top: notificationsTitle.bottom
             anchors.topMargin: Math.round(4 * root.factor)
             anchors.left: parent.left
@@ -949,6 +1028,221 @@ Item {
             color: Theme.selectionForeground
             font.family: Style.fontFamily
             font.pixelSize: Math.round(config.notificationsEmptyFontSize * root.factor)
+        }
+
+        Flickable {
+            id: notificationsScroll
+
+            visible: root.notificationItems.length > 0
+            anchors.top: notificationsTitle.bottom
+            anchors.topMargin: Math.round(4 * root.factor)
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: Math.round(config.notificationsPadding * root.factor)
+            anchors.rightMargin: Math.round(config.notificationsPadding * root.factor)
+            anchors.bottomMargin: Math.round(config.notificationsPadding * root.factor)
+            contentWidth: width
+            contentHeight: notificationsList.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+
+            Column {
+                id: notificationsList
+
+                width: notificationsScroll.width
+                spacing: Math.round(config.notificationsRowGap * root.factor)
+
+            Repeater {
+                model: root.notificationItems
+
+                Rectangle {
+                    id: notificationRow
+
+                    required property var modelData
+
+                    readonly property bool live: notificationRow.modelData.live
+                    readonly property var entry: notificationRow.modelData.item
+                    readonly property bool critical: notificationRow.live
+                        && notificationRow.entry.urgency === NotificationUrgency.Critical
+                    readonly property int group: Notifications.groupFor(
+                        notificationRow.entry)
+
+                    width: notificationsList.width
+                    height: Math.round(config.notificationsRowHeight * root.factor)
+                    radius: 5
+                    color: rowHover.hovered
+                        ? Qt.lighter(Theme.selectionBackground, 1.15)
+                        : "transparent"
+
+                    // Цветная полоска группы слева: приложения, система, critical
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: Math.round(4 * root.factor)
+                        anchors.bottomMargin: Math.round(4 * root.factor)
+                        width: Math.max(2, Math.round(2 * root.factor))
+                        radius: 5
+                        color: Notifications.colorForGroup(notificationRow.group)
+                    }
+
+                    // Клик по телу строки открывает попап, если текст обрезан.
+                    // Стрелка и крестик объявлены позже и лежат выше.
+                    MouseArea {
+                        id: rowBodyClick
+
+                        anchors.fill: parent
+                        cursorShape: (rowSummary.truncated
+                            || rowBody.truncated)
+                            ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (!rowSummary.truncated && !rowBody.truncated)
+                                return;
+                            root.notificationItem = notificationRow.entry;
+                            root.notificationOpened = true;
+                        }
+                    }
+
+                    IconImage {
+                        id: rowIcon
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(8 * root.factor)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(config.notificationsRowIconSize * root.factor)
+                        height: width
+                        asynchronous: true
+                        source: {
+                            if (notificationRow.entry === null
+                                    || notificationRow.entry === undefined)
+                                return "";
+                            return Notifications.iconSource(
+                                notificationRow.entry);
+                        }
+                    }
+
+                    Column {
+                        id: rowColumn
+
+                        x: rowIcon.x + rowIcon.width + Math.round(6 * root.factor)
+                        // Место под стрелку держим всегда: ширина текста
+                        // не зависит от truncated, иначе получается петля
+                        width: rowClose.x - x - Math.round(6 * root.factor)
+                            - Math.round((config.notificationsExpandSize + 4)
+                                * root.factor)
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Math.round(1 * root.factor)
+
+                        Text {
+                            id: rowSummary
+
+                            width: parent.width
+                            // Переносы строк заменяем пробелами: строка списка
+                            // всегда одной строкой, иначе текст вылезает
+                            text: String(notificationRow.entry.summary || "")
+                                .replace(/\s*\n\s*/g, " ")
+                            color: Notifications.colorForGroup(notificationRow.group)
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            wrapMode: Text.NoWrap
+                            font.family: Style.fontFamily
+                            font.pixelSize: Math.round(
+                                config.notificationsSummaryFontSize * root.factor)
+                        }
+
+                        Text {
+                            id: rowBody
+
+                            width: parent.width
+                            visible: text !== ""
+                            text: String(notificationRow.entry.body || "")
+                                .replace(/\s*\n\s*/g, " ")
+                            color: Theme.selectionForeground
+                            elide: Text.ElideRight
+                            wrapMode: Text.NoWrap
+                            font.family: Style.fontFamily
+                            font.pixelSize: Math.round(
+                                config.notificationsBodyFontSize * root.factor)
+                        }
+                    }
+
+                    // Текст обрезан: стрелка открывает попап с полным текстом
+                    Item {
+                        id: rowExpand
+
+                        visible: rowSummary.truncated || rowBody.truncated
+                        anchors.right: rowClose.left
+                        anchors.rightMargin: Math.round(4 * root.factor)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(config.notificationsExpandSize * root.factor)
+                        height: width
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "expand_more"
+                            color: expandHover.containsMouse
+                                ? Theme.foreground : Theme.selectionForeground
+                            font.family: Style.iconFamily
+                            font.pixelSize: Math.round(
+                                config.notificationsExpandIconSize * root.factor)
+                        }
+
+                        MouseArea {
+                            id: expandHover
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.notificationItem = notificationRow.entry;
+                                root.notificationOpened = true;
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: rowClose
+
+                        anchors.right: parent.right
+                        anchors.rightMargin: Math.round(4 * root.factor)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(config.notificationsCloseSize * root.factor)
+                        height: width
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "close"
+                            color: rowCloseHover.containsMouse
+                                ? Theme.foreground : Theme.selectionForeground
+                            font.family: Style.iconFamily
+                            font.pixelSize: Math.round(
+                                config.notificationsRowIconSize * root.factor)
+                        }
+
+                        MouseArea {
+                            id: rowCloseHover
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (notificationRow.live)
+                                    Notifications.dismiss(notificationRow.entry);
+                                else
+                                    Notifications.dismissRecord(
+                                        notificationRow.entry.uid);
+                            }
+                        }
+                    }
+
+                    HoverHandler {
+                        id: rowHover
+                    }
+                }
+            }
+            }
         }
     }
         }
@@ -1007,6 +1301,13 @@ Item {
                 anchors.fill: parent
                 factor: root.factor
                 active: root.powerOpened
+            }
+
+            NotificationPopupContent {
+                visible: root.activePopupName === "notification"
+                anchors.fill: parent
+                factor: root.factor
+                item: root.notificationItem
             }
         }
     }
