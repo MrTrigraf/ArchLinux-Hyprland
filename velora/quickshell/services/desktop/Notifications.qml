@@ -47,7 +47,9 @@ Singleton {
     // exe path -> bool: есть ли для него desktop entry.
     // Сбрасывается при applicationsChanged.
     property var exeCache: ({})
-
+    // Биндинг запускает загрузку DesktopEntries и держит список живым.
+    // Без него applications.values может остаться пустым до открытия лаунчера.
+    readonly property var desktopApplications: DesktopEntries.applications.values
     // desktop-entry id -> { group, reason }.
     // Сбрасывается при applicationsChanged.
     property var desktopCache: ({})
@@ -117,6 +119,18 @@ Singleton {
 
     // Синхронная часть: нужна и для UI-биндингов, и для истории.
     // Асинхронные слои 2-3 кладут результат в classifications.
+    function forcedGroupOf(notification) {
+        const hints = notification.hints || ({});
+        const value = String(hints["x-velora-group"] || "").toLowerCase();
+        if (value === "system")
+            return root.groupSystem;
+        if (value === "simple")
+            return root.groupSimple;
+        if (value === "critical")
+            return root.groupCritical;
+        return -1;
+    }
+
     function groupFor(notification) {
         root.classificationRevision;
         if (notification === null || notification === undefined)
@@ -128,6 +142,11 @@ Singleton {
         if (notification.notificationId !== undefined
                 && notification.group !== undefined)
             return notification.group;
+
+        // Явная группа из подсказки: уведомления самой оболочки
+        const forced = root.forcedGroupOf(notification);
+        if (forced >= 0)
+            return forced;
 
         const category = root.categoryOf(notification);
         if (category !== "") {
@@ -153,6 +172,9 @@ Singleton {
         const cached = root.classifications[String(notification.id)];
         if (cached !== undefined)
             return cached.reason;
+        const forced = root.forcedGroupOf(notification);
+        if (forced >= 0)
+            return "hint:" + root.groupName(forced);
         const category = root.categoryOf(notification);
         if (category !== "")
             return "category:" + category;
@@ -178,6 +200,26 @@ Singleton {
         if (entry === null && !id.endsWith(".desktop"))
             entry = DesktopEntries.byId(id + ".desktop");
         return entry;
+    }
+
+    // Запасной поиск по имени приложения: exe может не совпасть
+    // с командой .desktop, хотя запись у приложения есть.
+    // heuristicLookup не находит Telegram по имени, поэтому сравниваем сами.
+    function desktopEntryForName(name) {
+        const value = String(name || "").trim().toLowerCase();
+        if (value === "")
+            return null;
+        const list = root.desktopApplications;
+        for (let i = 0; i < list.length; i++) {
+            const entry = list[i];
+            const entryName = String(entry.name || "").toLowerCase();
+            const id = String(entry.id || "").toLowerCase();
+            const startup = String(entry.startupClass || "").toLowerCase();
+            if (entryName === value || id === value
+                    || id === value + ".desktop" || startup === value)
+                return entry;
+        }
+        return null;
     }
 
     function desktopGroup(entry) {
@@ -226,7 +268,11 @@ Singleton {
         if (root.exeCache[exe] !== undefined)
             return root.exeCache[exe];
         const base = exe.split("/").pop();
-        const list = DesktopEntries.applications.values;
+        const list = root.desktopApplications;
+        // Список ещё не загружен: не кэшируем ложный результат.
+        // После applicationsChanged классификация пересчитается.
+        if (list.length === 0)
+            return false;
         let found = false;
         for (let i = 0; i < list.length && !found; i++) {
             const command = list[i].command || [];
@@ -260,6 +306,14 @@ Singleton {
             return;
         if (notification.notificationId !== undefined)
             return;
+
+        // Подсказка группы важнее категории и PID
+        const forced = root.forcedGroupOf(notification);
+        if (forced >= 0) {
+            root.applyClassification(notification, forced,
+                "hint:" + root.groupName(forced));
+            return;
+        }
 
         const category = root.categoryOf(notification);
         if (category !== "") {
@@ -342,8 +396,17 @@ Singleton {
                     group = root.groupSimple;
                     reason = "pid:desktop";
                 } else {
-                    group = root.groupSystem;
-                    reason = "no-desktop";
+                    // exe не совпал с командой .desktop. Пробуем имя
+                    // приложения: так ловятся Telegram и подобные.
+                    const entry = root.desktopEntryForName(task.appName);
+                    if (entry !== null && entry !== undefined) {
+                        group = root.desktopGroup(entry);
+                        reason = "pid:app-name:" + entry.id
+                            + (group === root.groupSystem ? ":system" : "");
+                    } else {
+                        group = root.groupSystem;
+                        reason = "no-desktop";
+                    }
                 }
             }
             const next = Object.assign({}, root.pidCache);

@@ -274,8 +274,10 @@ PanelWindow {
     // Размеры окна задаёт LauncherSurface: бар или развёрнутое окно
     margins {
         top: metrics.px(Style.topMargin)
-        left: Math.max(0, Math.round((root.targetScreen.width - metrics.px(root.windowWidthDesign)) / 2))
-        right: Math.max(0, Math.round((root.targetScreen.width - metrics.px(root.windowWidthDesign)) / 2))
+        left: Math.max(0, Math.round(((root.targetScreen ? root.targetScreen.width : 0)
+            - metrics.px(root.windowWidthDesign)) / 2))
+        right: Math.max(0, Math.round(((root.targetScreen ? root.targetScreen.width : 0)
+            - metrics.px(root.windowWidthDesign)) / 2))
         bottom: 0
     }
 

@@ -117,6 +117,9 @@ PACMAN_PKGS=(
   # Панель и лаунчер
   quickshell
 
+  # Ночной режим: фильтр синего света
+  hyprsunset
+
   # GUI-приложения
   firefox telegram-desktop obsidian
 
@@ -167,6 +170,22 @@ if has_backlight; then
 else
   echo "[detect] подсветки нет — пропускаю brightnessctl"
 fi
+
+# Внешние мониторы → ddcutil и i2c-tools: яркость по DDC/CI.
+# Ставятся всегда.
+# Пакеты дают правило udev, автозагрузку i2c-dev и группу i2c.
+echo "[deps] ставлю ddcutil i2c-tools"
+sudo pacman -S --needed --noconfirm ddcutil i2c-tools
+if ! getent group i2c > /dev/null; then
+  echo "[deps] создаю группу i2c"
+  sudo groupadd --system i2c
+fi
+if ! id -nG "$USER" | tr ' ' '\n' | grep -qx i2c; then
+  echo "[deps] добавляю $USER в группу i2c (нужен повторный вход)"
+  sudo usermod -aG i2c "$USER"
+fi
+# Модуль нужен сразу: без него /dev/i2c-* не появится до перезагрузки.
+sudo modprobe i2c-dev
 
 # Bluetooth → bluez + blueman (стек и GUI-менеджер).
 if has_bluetooth; then

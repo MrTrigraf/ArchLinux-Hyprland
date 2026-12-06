@@ -1,8 +1,6 @@
-// Энергопотребление и яркость экрана.
-// Профиль берётся у power-profiles-daemon, яркость — у brightnessctl.
-// Оба инструмента необязательны: без них попап показывает только батарею.
-// Яркость читается и пишется у одного устройства. Без -d brightnessctl
-// берёт первое найденное, а --class=backlight меняет все подсветки сразу.
+// Энергопотребление.
+// Профиль берётся у power-profiles-daemon. Инструмент необязателен:
+// без него попап показывает только батарею.
 pragma Singleton
 
 import QtQuick
@@ -22,26 +20,13 @@ Singleton {
     property int profileRevision: 0
     property int queryRevision: -1
 
-    // Яркость экрана: доля 0.0..1.0
-    property bool brightnessAvailable: false
-    property real brightness: 0
-
-    // Устройство подсветки: имя выбрано один раз, пустая строка — не найдено.
-    // Одно имя используется и для чтения, и для записи.
-    property string brightnessDevice: ""
-
     readonly property bool available: root.profileAvailable
-        || root.brightnessAvailable
 
     readonly property var profiles: [
         { id: "power-saver", label: "Power Saver", glyph: "eco" },
         { id: "balanced", label: "Balanced", glyph: "balance" },
         { id: "performance", label: "Performance", glyph: "bolt" }
     ]
-
-    // Очередь яркости: при перетаскивании ползунка процессы не плодятся,
-    // применяется последнее значение.
-    property int pendingBrightness: -1
 
     // Политика «от сети — максимальная производительность» уже применена
     property bool startupPolicyDone: false
@@ -55,14 +40,6 @@ Singleton {
         // после последней команды.
         if (!profileSet.running && root.pendingProfile === "")
             root.queryProfile();
-
-        // Сначала ищем устройство, затем читаем его яркость.
-        if (root.brightnessDevice === "") {
-            if (!brightnessList.running)
-                brightnessList.running = true;
-        } else if (!brightnessQuery.running) {
-            brightnessQuery.running = true;
-        }
     }
 
     function queryProfile() {
@@ -92,30 +69,6 @@ Singleton {
             return;
         root.pendingProfile = "";
         profileSet.exec(["powerprofilesctl", "set", name]);
-    }
-
-    function setBrightness(value) {
-        const percent = Math.round(Math.max(0, Math.min(1, value)) * 100);
-        root.brightness = percent / 100;
-        if (!root.brightnessAvailable || root.brightnessDevice === "")
-            return;
-        root.pendingBrightness = percent;
-        if (!brightnessSet.running)
-            root.applyBrightness();
-    }
-
-    function applyBrightness() {
-        const percent = root.pendingBrightness;
-        if (percent < 0)
-            return;
-        root.pendingBrightness = -1;
-        if (root.brightnessDevice === "")
-            return;
-        brightnessSet.command = [
-            "brightnessctl", "-d", root.brightnessDevice, "set", percent + "%"
-        ];
-        brightnessSet.running = false;
-        brightnessSet.running = true;
     }
 
     // При старте оболочки: если ноутбук уже подключён к сети,
@@ -192,82 +145,8 @@ Singleton {
                 return;
             }
             // Запросов больше нет: читаем фактический профиль демона.
-            // При отказе демона подсветка вернётся к настоящему значению.
+            // При отказе демона профиль вернётся к настоящему значению.
             root.queryProfile();
-        }
-    }
-
-    // Поиск устройств подсветки: только класс backlight.
-    // Светодиоды клавиатуры и прочие LED не подходят.
-    Process {
-        id: brightnessList
-
-        command: ["brightnessctl", "--class=backlight", "--list", "--machine-readable"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = this.text.split("\n");
-                for (let i = 0; i < lines.length; i++) {
-                    const line = lines[i].trim();
-                    if (line === "")
-                        continue;
-                    const id = line.split(",")[0];
-                    if (id !== "") {
-                        root.brightnessDevice = id;
-                        break;
-                    }
-                }
-            }
-        }
-
-        onExited: (exitCode) => {
-            if (exitCode !== 0 || root.brightnessDevice === "") {
-                root.brightnessAvailable = false;
-                return;
-            }
-            if (!brightnessQuery.running)
-                brightnessQuery.running = true;
-        }
-    }
-
-    // Текущая яркость выбранного устройства: brightnessctl -m даёт строку
-    // устройство,класс,значение,процент,максимум
-    Process {
-        id: brightnessQuery
-
-        command: ["brightnessctl", "-d", root.brightnessDevice, "-m"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = this.text.trim().split(",");
-                if (parts.length < 4)
-                    return;
-                const percent = parseFloat(parts[3].replace("%", ""));
-                if (!isNaN(percent))
-                    root.brightness = percent / 100;
-            }
-        }
-
-        onExited: (exitCode) => {
-            root.brightnessAvailable = exitCode === 0;
-            // Устройство исчезло: имя сбросить, новое искать при следующем
-            // открытии попапа. Повторный поиск сразу дал бы цикл процессов.
-            if (exitCode !== 0)
-                root.brightnessDevice = "";
-        }
-    }
-
-    // Применение яркости выбранному устройству
-    Process {
-        id: brightnessSet
-
-        onExited: (exitCode) => {
-            if (exitCode !== 0) {
-                root.brightnessAvailable = false;
-                root.brightnessDevice = "";
-            }
-            if (root.pendingBrightness >= 0)
-                root.applyBrightness();
         }
     }
 

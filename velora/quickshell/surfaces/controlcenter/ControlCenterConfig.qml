@@ -156,13 +156,9 @@ QtObject {
     readonly property int powerProfileGap: 4
     readonly property int powerProfileIconSize: 13
     readonly property int powerProfileFontSize: 8
-    readonly property int powerSliderHeight: 18
-    readonly property int powerSliderIconSize: 14
-    readonly property int powerValueFontSize: 9
-    readonly property int powerValueWidth: 30
 
     // Попап Display
-    readonly property int displayCardHeight: 86
+    readonly property int displayCardHeight: 108
     readonly property int displayCardRadius: 5
     readonly property int displayCardPadding: 8
     readonly property int displayCardGap: 8
@@ -171,9 +167,67 @@ QtObject {
     readonly property int displayNameFontSize: 12
     readonly property int displayMetaFontSize: 9
     readonly property int displayLabelFontSize: 9
-    readonly property int displayScaleFontSize: 9
-    readonly property int displayScaleHeight: 18
-    readonly property int displayScaleGap: 4
+    readonly property int displayScaleFontSize: 8
+    readonly property int displayScaleHeight: 16
+    readonly property int displayScaleGap: 3
     readonly property int displayMainButtonSize: 18
+    readonly property int displayMainButtonIconSize: 11
     readonly property int displayRowGap: 6
+    readonly property int displayResolutionHeight: 14
+    readonly property int displayArrowSize: 18
+
+    // Яркость в карточке монитора
+    readonly property int displayBrightnessHeight: 18
+    readonly property int displayBrightnessIconSize: 13
+    readonly property int displayBrightnessFontSize: 8
+    readonly property int displayBrightnessValueWidth: 26
+    readonly property int displayBrightnessGap: 6
+    readonly property int displaySliderTrackHeight: 6
+    readonly property int displaySliderKnobSize: 10
+
+    // Раскрытый список режимов: 4 строки, остальное прокручивается
+    readonly property int displayExpandedGap: 6
+    readonly property int displayModeVisibleRows: 4
+    readonly property int displayModeRowHeight: 18
+    readonly property int displayModeFontSize: 9
+    readonly property int displayModeGap: 2
+    readonly property int displayModePadding: 6
+    readonly property int displayModeListHeight:
+        displayModeVisibleRows * displayModeRowHeight
+        + (displayModeVisibleRows - 1) * displayModeGap
+
+    // Карта расположения мониторов
+    readonly property int displayMapHeight: 82
+    readonly property int displayMapGap: 8
+    readonly property int displayMapPadding: 6
+    readonly property int displayMapLabelHeight: 10
+    readonly property int displayMapLabelGap: 4
+    readonly property int displayMapLabelFontSize: 8
+    readonly property int displayMapArrowIconSize: 13
+
+    // Блок ночного режима
+    readonly property int displayNightTitleHeight: 12
+    readonly property int displayNightTitleFontSize: 10
+    readonly property int displayNightRowHeight: 18
+    readonly property int displayNightGap: 4
+    readonly property int displayNightValueWidth: 36
+    readonly property int displayNightValueFontSize: 8
+    readonly property int displayNightToggleWidth: 20
+    readonly property int displayNightToggleHeight: 10
+    readonly property int displayNightSliderTrackHeight: 4
+    readonly property int displayNightSliderKnobSize: 8
+    readonly property int displayMapNameFontSize: 8
+    readonly property int displayMapTileGap: 6
+    readonly property int displayMapTileMaxWidth: 72
+    readonly property int displayMapTileMaxHeight: 40
+
+    // Кнопка поворота
+    readonly property int displayRotationButtonSize: 16
+    readonly property int displayRotationButtonWidth: 20
+    readonly property int displayRotationHeight: 16
+    readonly property int displayRotationGap: 2
+    readonly property int displayRotationIconSize: 13
+    readonly property int displayRotationFontSize: 7
+    readonly property int displayRotationRowWidth:
+        4 * displayRotationButtonWidth + 3 * displayRotationGap
 }

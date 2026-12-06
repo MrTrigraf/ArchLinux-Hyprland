@@ -38,6 +38,14 @@ end
 
 apply_workspace_monitors()
 
+-- Монитор может быть подключён позже загрузки конфига.
+-- В этот момент первых правил для 6..10 ещё нет: hl.get_monitors()
+-- возвращает только eDP. Пересобираем привязку при hotplug.
+hl.on("hyprland.start", apply_workspace_monitors)
+hl.on("monitor.added", apply_workspace_monitors)
+hl.on("monitor.removed", apply_workspace_monitors)
+hl.on("monitor.layout_changed", apply_workspace_monitors)
+
 -- ============================================================================
 -- GLOBAL RULES
 -- ============================================================================

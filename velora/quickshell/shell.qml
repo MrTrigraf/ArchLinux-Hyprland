@@ -8,11 +8,25 @@ import Quickshell.Io
 import qs.services.desktop
 import qs.services.system
 import qs.surfaces.bar
+import qs.theme
 
 ShellRoot {
     // Сервер уведомлений должен стартовать вместе с оболочкой,
     // а не при первом открытии Control Center
     readonly property var notifications: Notifications
+
+    // Наблюдение за разрядом батареи: UPower сам уведомления не шлёт
+    readonly property var batteryNotifier: BatteryNotifier
+
+    // Менеджер мониторов живёт с начала сессии: слушает события
+    // и держит настройки загруженными
+    readonly property var display: DisplayManager
+
+    // Яркость мониторов: внутренняя панель и DDC/CI
+    readonly property var monitorBrightness: MonitorBrightness
+
+    // Ночной режим: hyprsunset, состояние в JSON
+    readonly property var nightMode: NightMode
 
     // Окно обоев и тем
     IpcHandler {
@@ -127,6 +141,53 @@ ShellRoot {
             GameModeState.toggle();
         }
     }
+
+    // Менеджер мониторов
+    IpcHandler {
+        target: "display"
+
+        function apply(output: string, scale: string, mode: string): void {
+            const value = scale === "auto" ? "auto" : Number(scale);
+            DisplayManager.apply(output, value, mode);
+        }
+
+        function refresh(): void {
+            DisplayManager.refresh();
+        }
+
+        function position(output: string, value: string): void {
+            DisplayManager.applyPatch(output, { position: value });
+        }
+
+        function transform(output: string, value: int): void {
+            DisplayManager.applyPatch(output, { transform: value });
+        }
+
+        function disabled(output: string, value: bool): void {
+            DisplayManager.applyPatch(output, { disabled: value });
+        }
+
+        function layout(first: string, firstPosition: string,
+                second: string, secondPosition: string): void {
+            DisplayManager.applyLayout([
+                { output: first, position: firstPosition },
+                { output: second, position: secondPosition }
+            ]);
+        }
+
+        function scale(output: string, value: string): void {
+            const scaleValue = value === "auto" ? "auto" : Number(value);
+            DisplayManager.applyScaleLayout(output, scaleValue);
+        }
+
+        function disable(output: string): void {
+            DisplayManager.disableOutput(output);
+        }
+
+        function enable(output: string): void {
+            DisplayManager.enableOutput(output);
+        }
+    }
     // lastIpcObject заполняется только после refreshMonitors().
     // Один вызов может потеряться: на старте модуль Hyprland ещё не подключён.
     Component.onCompleted: Hyprland.refreshMonitors()
@@ -171,6 +232,35 @@ ShellRoot {
         }
     }
 
+    // Новый монитор не всегда получает обои сам: awww создаёт слой
+    // для существующих выходов. Повторяем установку после hotplug.
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (event.name === "monitoradded")
+                wallpaperTimer.restart();
+        }
+    }
+
+    Timer {
+        id: wallpaperTimer
+
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (Theme.wallpaperPath !== "") {
+                Quickshell.execDetached([
+                    "awww", "img",
+                    "--transition-type", "fade",
+                    "--transition-duration", "0.4",
+                    "--transition-fps", "60",
+                    Theme.wallpaperPath
+                ]);
+            }
+        }
+    }
+
     // Один бар на каждый экран: он же раскрывается в любой лаунчер.
     // modelData объявлен в делегате: Variants заполняет его сам.
     Variants {
@@ -181,16 +271,18 @@ ShellRoot {
             targetScreen: modelData
             // Лаунчер уведомлений показывается только на главном мониторе
             mainScreen: {
+                if (!modelData)
+                    return false;
                 const screens = Quickshell.screens;
                 if (screens.length === 0)
                     return false;
                 if (MainMonitor.name !== "") {
                     for (let i = 0; i < screens.length; i++) {
-                        if (screens[i].name === MainMonitor.name)
+                        if (screens[i] && screens[i].name === MainMonitor.name)
                             return modelData.name === MainMonitor.name;
                     }
                 }
-                return modelData.name === screens[0].name;
+                return screens[0] ? modelData.name === screens[0].name : false;
             }
             // Если данные так и не пришли — показать бар с factor = 1
             forceVisible: monitorRefresh.attempts >= monitorRefresh.maxAttempts
