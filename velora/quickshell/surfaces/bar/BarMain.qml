@@ -28,11 +28,20 @@ PanelWindow {
     // Главный монитор: уведомления показываются только на нём
     property bool mainScreen: false
 
+    // Лаунчеры открываются только на мониторе, где активное окно
+    readonly property bool launcherHost: root.targetScreen !== null
+        && LauncherHost.monitor === root.targetScreen.name
+
+    // Диапазон workspace этого бара: главный 1–5, второй 6–10
+    property int workspaceFirst: 1
+    property int workspaceLast: 5
+
     // Открыт интерактивный лаунчер: обои/темы, приложения/файлы,
     // календарь или Control Center. Только они забирают клавиатуру.
-    readonly property bool interactiveOpened: ThemeLauncherState.opened
+    readonly property bool interactiveOpened: root.launcherHost && (
+        ThemeLauncherState.opened
         || AppLauncherState.opened || CalendarLauncherState.opened
-        || ControlCenterState.opened
+        || ControlCenterState.opened)
 
     // Лаунчер уведомлений показывается только на главном мониторе
     readonly property bool notificationShown: NotificationLauncherState.opened
@@ -336,10 +345,14 @@ PanelWindow {
             anchors.leftMargin: metrics.px(config.padding)
             anchors.verticalCenter: parent.verticalCenter
             factor: metrics.factor
-            firstWorkspace: config.workspaceFirst
-            lastWorkspace: config.workspaceLast
+            firstWorkspace: root.workspaceFirst
+            lastWorkspace: root.workspaceLast
             contentGap: config.contentGap
-            onArchClicked: ThemeLauncherState.toggle()
+            onArchClicked: {
+                LauncherHost.beginForScreen(root.targetScreen
+                    ? root.targetScreen.name : "");
+                ThemeLauncherState.toggle();
+            }
         }
 
         CenterSection {
@@ -347,7 +360,11 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             factor: metrics.factor
-            onClockClicked: CalendarLauncherState.toggle()
+            onClockClicked: {
+                LauncherHost.beginForScreen(root.targetScreen
+                    ? root.targetScreen.name : "");
+                CalendarLauncherState.toggle();
+            }
         }
 
         RightSection {
@@ -358,16 +375,20 @@ PanelWindow {
             factor: metrics.factor
             contentGap: config.rightContentGap
             controlCenterGlyph: config.controlCenterGlyph
-            onControlCenterClicked: ControlCenterState.toggle()
+            onControlCenterClicked: {
+                LauncherHost.beginForScreen(root.targetScreen
+                    ? root.targetScreen.name : "");
+                ControlCenterState.toggle();
+            }
         }
 
         // Контент создаётся при первом открытии, дальше остаётся загруженным
         Loader {
             id: themeLauncherLoader
             anchors.fill: parent
-            active: ThemeLauncherState.opened
-                || (root.themeLauncherLoaded && !GameModeState.enabled)
-            opacity: ThemeLauncherState.opened ? 1 : 0
+            active: root.launcherHost && (ThemeLauncherState.opened
+                || (root.themeLauncherLoaded && !GameModeState.enabled))
+            opacity: root.launcherHost && ThemeLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -388,9 +409,9 @@ PanelWindow {
         Loader {
             id: appLauncherLoader
             anchors.fill: parent
-            active: AppLauncherState.opened
-                || (root.appLauncherLoaded && !GameModeState.enabled)
-            opacity: AppLauncherState.opened ? 1 : 0
+            active: root.launcherHost && (AppLauncherState.opened
+                || (root.appLauncherLoaded && !GameModeState.enabled))
+            opacity: root.launcherHost && AppLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -411,9 +432,9 @@ PanelWindow {
         Loader {
             id: calendarLauncherLoader
             anchors.fill: parent
-            active: CalendarLauncherState.opened
-                || (root.calendarLauncherLoaded && !GameModeState.enabled)
-            opacity: CalendarLauncherState.opened ? 1 : 0
+            active: root.launcherHost && (CalendarLauncherState.opened
+                || (root.calendarLauncherLoaded && !GameModeState.enabled))
+            opacity: root.launcherHost && CalendarLauncherState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -434,9 +455,9 @@ PanelWindow {
         Loader {
             id: controlCenterLoader
             anchors.fill: parent
-            active: ControlCenterState.opened
-                || (root.controlCenterLoaded && !GameModeState.enabled)
-            opacity: ControlCenterState.opened ? 1 : 0
+            active: root.launcherHost && (ControlCenterState.opened
+                || (root.controlCenterLoaded && !GameModeState.enabled))
+            opacity: root.launcherHost && ControlCenterState.opened ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {

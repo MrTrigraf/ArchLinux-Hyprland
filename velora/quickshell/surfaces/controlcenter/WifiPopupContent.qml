@@ -1,5 +1,5 @@
-// Содержимое попапа Wi-Fi: текущее подключение, сети, VPN.
-// Оформление окна — в ControlCenterPopup.
+// Содержимое страницы Wi-Fi: текущее подключение, сети, VPN.
+// Оформление страницы — в ControlCenterContent.
 import QtQuick
 import Quickshell
 import Quickshell.Networking

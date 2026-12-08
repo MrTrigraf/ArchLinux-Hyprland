@@ -67,17 +67,54 @@ hl.bind(mainMod .. " + L",          hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + K",          hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + J",          hl.dsp.focus({ direction = "down" }))
 ---- workspace ----
+-- С одним монитором доступны только 1–5. Клавиши 6–0
+-- не создают и не переключают воркспейсы на второй монитор.
+local function second_monitor_available()
+    return #hl.get_monitors() >= 2
+end
+
+local function focus_scroll_workspace(step)
+    if second_monitor_available() then
+        hl.dispatch(hl.dsp.focus({
+            workspace = step > 0 and "e+1" or "e-1",
+        }))
+        return
+    end
+
+    local workspace = hl.get_active_workspace()
+    local id = workspace and workspace.id or 1
+    if id < 1 or id > 5 then
+        id = 1
+    end
+
+    local next = ((id - 1 + step) % 5) + 1
+    hl.dispatch(hl.dsp.focus({ workspace = next }))
+end
+
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
-    hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
+    if i <= 5 then
+        hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+        hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+    else
+        hl.bind(mainMod .. " + " .. key, function()
+            if second_monitor_available() then
+                hl.dispatch(hl.dsp.focus({ workspace = i }))
+            end
+        end)
+        hl.bind(mainMod .. " + SHIFT + " .. key, function()
+            if second_monitor_available() then
+                hl.dispatch(hl.dsp.window.move({ workspace = i }))
+            end
+        end)
+    end
 end
 ---- special workspace ----
 hl.bind(mainMod .. " + S",          hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S",  hl.dsp.window.move({ workspace = "special:magic" }))
 ---- scroll workspace ----
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + mouse_down", function() focus_scroll_workspace(1) end)
+hl.bind(mainMod .. " + mouse_up",   function() focus_scroll_workspace(-1) end)
 ---- move/resize LMB/RMB ----
 hl.bind(mainMod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })

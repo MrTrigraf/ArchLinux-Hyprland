@@ -11,3 +11,4 @@ singleton AudioStatus 1.0 AudioStatus.qml
 singleton PowerStatus 1.0 PowerStatus.qml
 singleton PlayerStatus 1.0 PlayerStatus.qml
 singleton BatteryNotifier 1.0 BatteryNotifier.qml
+singleton WorkspaceMonitors 1.0 WorkspaceMonitors.qml
