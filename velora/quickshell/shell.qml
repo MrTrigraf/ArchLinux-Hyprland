@@ -28,15 +28,20 @@ ShellRoot {
     // Ночной режим: hyprsunset, состояние в JSON
     readonly property var nightMode: NightMode
 
+    // Привязка workspace 1–5 / 6–10 к выбранному главному монитору
+    readonly property var workspaceMonitors: WorkspaceMonitors
+
     // Окно обоев и тем
     IpcHandler {
         target: "theme"
 
         function toggle(): void {
+            LauncherHost.beginFocused();
             ThemeLauncherState.toggle();
         }
 
         function open(): void {
+            LauncherHost.beginFocused();
             ThemeLauncherState.open();
         }
 
@@ -54,10 +59,12 @@ ShellRoot {
         target: "applauncher"
 
         function apps(): void {
+            LauncherHost.beginFocused();
             AppLauncherState.open("apps");
         }
 
         function files(): void {
+            LauncherHost.beginFocused();
             AppLauncherState.open("files");
         }
 
@@ -71,10 +78,12 @@ ShellRoot {
         target: "calendar"
 
         function toggle(): void {
+            LauncherHost.beginFocused();
             CalendarLauncherState.toggle();
         }
 
         function open(): void {
+            LauncherHost.beginFocused();
             CalendarLauncherState.open();
         }
 
@@ -88,10 +97,12 @@ ShellRoot {
         target: "controlcenter"
 
         function toggle(): void {
+            LauncherHost.beginFocused();
             ControlCenterState.toggle();
         }
 
         function open(): void {
+            LauncherHost.beginFocused();
             ControlCenterState.open();
         }
 
@@ -286,6 +297,9 @@ ShellRoot {
             }
             // Если данные так и не пришли — показать бар с factor = 1
             forceVisible: monitorRefresh.attempts >= monitorRefresh.maxAttempts
+            // Главный монитор: workspace 1–5, второй: 6–10
+            workspaceFirst: mainScreen ? 1 : 6
+            workspaceLast: mainScreen ? 5 : 10
         }
     }
 

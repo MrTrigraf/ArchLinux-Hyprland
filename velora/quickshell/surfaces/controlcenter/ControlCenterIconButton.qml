@@ -15,6 +15,9 @@ Item {
     // Размер кнопки, а не значка: область нажатия всегда не меньше этого
     property int buttonSize: 16
 
+    // Постоянное включённое состояние: подложка акцентная
+    property bool checked: false
+
     signal clicked()
 
     implicitWidth: Math.round(root.buttonSize * root.factor)
@@ -23,9 +26,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 5
-        color: pointer.pressed
-            ? Qt.darker(Theme.accent, 1.15)
-            : (pointer.containsMouse ? Theme.accent : "transparent")
+        color: root.checked
+            ? Theme.accent
+            : (pointer.pressed
+                ? Qt.darker(Theme.accent, 1.15)
+                : (pointer.containsMouse ? Theme.accent : "transparent"))
         scale: pointer.pressed ? 0.94 : 1
 
         Behavior on color {
@@ -43,7 +48,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.glyph
-        color: pointer.containsMouse || pointer.pressed
+        color: root.checked || pointer.containsMouse || pointer.pressed
             ? Theme.background : Theme.selectionForeground
         font.family: Style.iconFamily
         font.pixelSize: Math.round(root.iconSize * root.factor)

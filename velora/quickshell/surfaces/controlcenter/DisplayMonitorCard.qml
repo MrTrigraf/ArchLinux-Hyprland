@@ -259,8 +259,8 @@ Rectangle {
     Rectangle {
         id: offButton
 
-        anchors.right: mainButton.left
-        anchors.rightMargin: Math.round(4 * root.factor)
+        anchors.right: parent.right
+        anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
         anchors.top: parent.top
         anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
         width: Math.round(config.displayMainButtonSize * root.factor)
@@ -308,9 +308,9 @@ Rectangle {
     Rectangle {
         id: mainButton
 
-        anchors.right: parent.right
+        anchors.right: offButton.left
+        anchors.rightMargin: Math.round(4 * root.factor)
         anchors.top: parent.top
-        anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
         anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
         width: Math.round(config.displayMainButtonSize * root.factor)
         height: width

@@ -206,16 +206,17 @@ QtObject {
     readonly property int displayMapArrowIconSize: 13
 
     // Блок ночного режима
-    readonly property int displayNightTitleHeight: 12
+    readonly property int displayNightPadding: 4
+    readonly property int displayNightTitleHeight: 14
     readonly property int displayNightTitleFontSize: 10
-    readonly property int displayNightRowHeight: 18
-    readonly property int displayNightGap: 4
-    readonly property int displayNightValueWidth: 36
+    readonly property int displayNightRowHeight: 16
+    readonly property int displayNightGap: 2
+    readonly property int displayNightValueWidth: 34
     readonly property int displayNightValueFontSize: 8
-    readonly property int displayNightToggleWidth: 20
-    readonly property int displayNightToggleHeight: 10
-    readonly property int displayNightSliderTrackHeight: 4
-    readonly property int displayNightSliderKnobSize: 8
+    readonly property int displayNightButtonSize: 14
+    readonly property int displayNightButtonIconSize: 11
+    readonly property int displayNightSliderTrackHeight: 6
+    readonly property int displayNightSliderKnobSize: 12
     readonly property int displayMapNameFontSize: 8
     readonly property int displayMapTileGap: 6
     readonly property int displayMapTileMaxWidth: 72

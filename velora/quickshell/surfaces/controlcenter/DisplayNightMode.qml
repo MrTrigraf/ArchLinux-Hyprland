@@ -1,5 +1,5 @@
 // Блок ночного режима в попапе Display.
-// Последний блок списка: переключатель, ползунок температуры
+// Справа в заголовке кнопка включения, ниже ползунок температуры
 // и значение в кельвинах.
 import QtQuick
 import qs.services.system
@@ -15,7 +15,7 @@ Rectangle {
     }
 
     readonly property int padding: Math.round(
-        config.displayCardPadding * root.factor)
+        config.displayNightPadding * root.factor)
     readonly property int titleHeight: Math.round(
         config.displayNightTitleHeight * root.factor)
     readonly property int rowHeight: Math.round(
@@ -30,16 +30,37 @@ Rectangle {
 
     Text {
         anchors.left: parent.left
+        anchors.right: nightButton.left
         anchors.top: parent.top
         anchors.leftMargin: root.padding
+        anchors.rightMargin: Math.round(4 * root.factor)
         anchors.topMargin: root.padding
         height: root.titleHeight
         text: "Night mode"
         color: Theme.foreground
+        elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
         font.family: Style.fontFamily
         font.pixelSize: Math.round(
             config.displayNightTitleFontSize * root.factor)
+    }
+
+    // Кнопка ночного режима: акцентная подложка, пока режим включён
+    ControlCenterIconButton {
+        id: nightButton
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: root.padding
+        anchors.rightMargin: root.padding
+        factor: root.factor
+        glyph: "bedtime"
+        iconSize: config.displayNightButtonIconSize
+        buttonSize: config.displayNightButtonSize
+        checked: NightMode.enabled
+        enabled: NightMode.available
+        opacity: NightMode.available ? 1 : 0.45
+        onClicked: NightMode.setEnabled(!NightMode.enabled)
     }
 
     Row {
@@ -55,34 +76,12 @@ Rectangle {
         spacing: Math.round(6 * root.factor)
         opacity: NightMode.available ? 1 : 0.45
 
-        Item {
-            id: toggleArea
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(config.displayNightToggleWidth * root.factor)
-            height: Math.round(config.displayNightToggleHeight * root.factor)
-
-            ControlCenterToggle {
-                anchors.fill: parent
-                factor: root.factor
-                on: NightMode.enabled
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                enabled: NightMode.available
-                cursorShape: NightMode.available
-                    ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: NightMode.setEnabled(!NightMode.enabled)
-            }
-        }
-
         ControlCenterSlider {
             id: temperatureSlider
 
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - toggleArea.width
-                - temperatureValue.width - parent.spacing * 2)
+            width: Math.max(0, parent.width - temperatureValue.width
+                - parent.spacing)
             height: parent.height
             factor: root.factor
             value: NightMode.fractionForTemperature(NightMode.temperature)

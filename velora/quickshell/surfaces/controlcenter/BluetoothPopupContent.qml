@@ -1,5 +1,5 @@
-// Содержимое попапа Bluetooth: текущее устройство, список, настройки.
-// Оформление окна — в ControlCenterPopup.
+// Содержимое страницы Bluetooth: текущее устройство, список, настройки.
+// Оформление страницы — в ControlCenterContent.
 import QtQuick
 import Quickshell
 import qs.services.desktop

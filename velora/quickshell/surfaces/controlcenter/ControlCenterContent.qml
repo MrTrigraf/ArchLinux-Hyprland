@@ -20,19 +20,19 @@ Item {
     // Окно бара: нужно QsMenuAnchor для показа меню трея
     property var panelWindow: null
 
-    // Открыт попап Display поверх Control Center
+    // Открыта страница Display внутри лаунчера
     property bool displayOpened: false
 
-    // Открыт попап Wi-Fi поверх Control Center
+    // Открыта страница Wi-Fi
     property bool wifiOpened: false
 
-    // Открыт попап Bluetooth поверх Control Center
+    // Открыта страница Bluetooth
     property bool bluetoothOpened: false
 
-    // Открыт попап Audio поверх Control Center
+    // Открыта страница Audio
     property bool audioOpened: false
 
-    // Открыт попап Power поверх Control Center
+    // Открыта страница Power
     property bool powerOpened: false
 
     // Открыт попап одного уведомления: полный текст
@@ -42,30 +42,27 @@ Item {
     // Кнопки питания развёрнуты из одной кнопки
     property bool powerExpanded: false
 
-
-    // ==== Общий попап: один экземпляр на все разделы ====
-    property string lastPopupName: ""
-
-    // Попап Power существует только на машине с батареей
-    readonly property bool powerAvailable: BatteryStatus.available
-
-    readonly property bool anyPopupOpened: root.displayOpened
+    // Открыта страница раздела: корень Control Center скрыт
+    readonly property bool pageOpened: root.displayOpened
         || root.wifiOpened || root.bluetoothOpened || root.audioOpened
-        || root.notificationOpened
         || (root.powerOpened && root.powerAvailable)
-    readonly property string activePopupName: root.displayOpened ? "display"
+    readonly property string pageName: root.displayOpened ? "display"
         : (root.wifiOpened ? "wifi"
         : (root.bluetoothOpened ? "bluetooth"
         : (root.audioOpened ? "audio"
-        : (root.notificationOpened ? "notification"
-        : (root.powerOpened && root.powerAvailable
-            ? "power" : root.lastPopupName)))))
-    readonly property string popupTitle: root.activePopupName === "display" ? "Display"
-        : (root.activePopupName === "wifi" ? "Wi-Fi"
-        : (root.activePopupName === "bluetooth" ? "Bluetooth"
-        : (root.activePopupName === "audio" ? "Audio"
-        : (root.activePopupName === "notification" ? "Уведомление"
-        : (root.activePopupName === "power" ? "Power" : "")))))
+        : (root.powerOpened && root.powerAvailable ? "power" : ""))))
+    readonly property string pageTitle: root.pageName === "display" ? "Display"
+        : (root.pageName === "wifi" ? "Wi-Fi"
+        : (root.pageName === "bluetooth" ? "Bluetooth"
+        : (root.pageName === "audio" ? "Audio"
+        : (root.pageName === "power" ? "Power" : ""))))
+
+    // Попап уведомления не показывается поверх страницы
+    readonly property bool notificationPopupOpened:
+        root.notificationOpened && !root.pageOpened
+
+    // Попап Power существует только на машине с батареей
+    readonly property bool powerAvailable: BatteryStatus.available
 
     function closePopups() {
         root.displayOpened = false;
@@ -74,6 +71,25 @@ Item {
         root.audioOpened = false;
         root.powerOpened = false;
         root.notificationOpened = false;
+    }
+
+    // Открыть страницу раздела, закрыв остальные
+    function showPage(name) {
+        root.powerExpanded = false;
+        root.notificationOpened = false;
+        root.displayOpened = name === "display";
+        root.wifiOpened = name === "wifi";
+        root.bluetoothOpened = name === "bluetooth";
+        root.audioOpened = name === "audio";
+        root.powerOpened = name === "power";
+    }
+
+    // Повторное нажатие на тот же блок закрывает страницу
+    function togglePage(name) {
+        if (root.pageName === name && root.pageOpened)
+            root.closePopups();
+        else
+            root.showPage(name);
     }
 
     // Открыть попап одного уведомления, закрыв остальные
@@ -86,6 +102,7 @@ Item {
         root.bluetoothOpened = false;
         root.audioOpened = false;
         root.powerOpened = false;
+        root.powerExpanded = false;
         root.notificationOpened = true;
     }
 
@@ -102,35 +119,13 @@ Item {
 
     Component.onCompleted: root.consumePendingNotification()
 
-    onDisplayOpenedChanged: {
-        if (root.displayOpened)
-            root.lastPopupName = "display";
-    }
-    onWifiOpenedChanged: {
-        if (root.wifiOpened)
-            root.lastPopupName = "wifi";
-        NetworkStatus.setScanning(root.wifiOpened);
-    }
+    onWifiOpenedChanged: NetworkStatus.setScanning(root.wifiOpened)
     onBluetoothOpenedChanged: {
-        if (root.bluetoothOpened)
-            root.lastPopupName = "bluetooth";
         if (!root.bluetoothOpened && BluetoothStatus.discovering)
             BluetoothStatus.setDiscovery(false);
     }
-    onAudioOpenedChanged: {
-        if (root.audioOpened)
-            root.lastPopupName = "audio";
-    }
-    onPowerOpenedChanged: {
-        if (root.powerOpened)
-            root.lastPopupName = "power";
-    }
-    onNotificationOpenedChanged: {
-        if (root.notificationOpened)
-            root.lastPopupName = "notification";
-    }
-    onAnyPopupOpenedChanged: {
-        if (root.anyPopupOpened)
+    onPageOpenedChanged: {
+        if (root.pageOpened)
             root.powerExpanded = false;
     }
 
@@ -208,18 +203,10 @@ Item {
         context: Qt.WindowShortcut
         enabled: ControlCenterState.opened
         onActivated: {
-            if (root.displayOpened)
-                root.displayOpened = false;
-            else if (root.wifiOpened)
-                root.wifiOpened = false;
-            else if (root.bluetoothOpened)
-                root.bluetoothOpened = false;
-            else if (root.audioOpened)
-                root.audioOpened = false;
+            if (root.pageOpened)
+                root.closePopups();
             else if (root.notificationOpened)
                 root.notificationOpened = false;
-            else if (root.powerOpened)
-                root.powerOpened = false;
             else if (root.powerExpanded)
                 root.powerExpanded = false;
             else
@@ -256,8 +243,6 @@ Item {
             if (BatteryStatus.available)
                 return;
             root.powerOpened = false;
-            if (root.lastPopupName === "power")
-                root.lastPopupName = "";
         }
     }
 
@@ -291,6 +276,14 @@ Item {
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
         height: Math.round(config.topRowHeight * root.factor)
+
+        // При открытой странице корень скрыт
+        opacity: root.pageOpened ? 0 : 1
+        enabled: !root.pageOpened
+
+        Behavior on opacity {
+            NumberAnimation { duration: Style.animation(120) }
+        }
 
         // Слева: Bluetooth и батарея
         Row {
@@ -345,14 +338,7 @@ Item {
                 }
 
                 TapHandler {
-                    onTapped: {
-                        root.powerExpanded = false;
-                        root.displayOpened = false;
-                        root.wifiOpened = false;
-                        root.audioOpened = false;
-                        root.powerOpened = false;
-                        root.bluetoothOpened = !root.bluetoothOpened;
-                    }
+                    onTapped: root.togglePage("bluetooth")
                 }
             }
 
@@ -416,14 +402,7 @@ Item {
                 }
 
                 TapHandler {
-                    onTapped: {
-                        root.powerExpanded = false;
-                        root.displayOpened = false;
-                        root.wifiOpened = false;
-                        root.bluetoothOpened = false;
-                        root.audioOpened = false;
-                        root.powerOpened = !root.powerOpened;
-                    }
+                    onTapped: root.togglePage("power")
                 }
             }
         }
@@ -758,6 +737,14 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
 
+        // При открытой странице корень скрыт
+        opacity: root.pageOpened ? 0 : 1
+        enabled: !root.pageOpened
+
+        Behavior on opacity {
+            NumberAnimation { duration: Style.animation(120) }
+        }
+
         Item {
             id: contentColumn
 
@@ -801,14 +788,7 @@ Item {
                 subtitleFontSize: config.blockSubtitleFontSize
                 disabledOpacity: config.disabledOpacity
 
-                onClicked: {
-                    root.powerExpanded = false;
-                    root.displayOpened = false;
-                    root.wifiOpened = !root.wifiOpened;
-                    root.bluetoothOpened = false;
-                    root.audioOpened = false;
-                    root.powerOpened = false;
-                }
+                onClicked: root.togglePage("wifi")
             }
 
             // Display: откроет менеджер мониторов
@@ -830,14 +810,9 @@ Item {
                 disabledOpacity: config.disabledOpacity
 
                 onClicked: {
-                    root.powerExpanded = false;
                     if (!root.displayOpened)
                         Hyprland.refreshMonitors();
-                    root.displayOpened = !root.displayOpened;
-                    root.wifiOpened = false;
-                    root.bluetoothOpened = false;
-                    root.audioOpened = false;
-                    root.powerOpened = false;
+                    root.togglePage("display");
                 }
             }
 
@@ -881,14 +856,7 @@ Item {
             factor: root.factor
             glyph: "chevron_right"
             iconSize: config.notificationsIconSize
-            onClicked: {
-                root.powerExpanded = false;
-                root.displayOpened = false;
-                root.wifiOpened = false;
-                root.bluetoothOpened = false;
-                root.audioOpened = true;
-                root.powerOpened = false;
-            }
+            onClicked: root.showPage("audio")
         }
 
         Row {
@@ -1248,63 +1216,177 @@ Item {
         }
     }
 
-    // ==== Общий попап поверх Control Center ====
+    // ==== Страница раздела внутри лаунчера ====
     Item {
-        id: settingsOverlay
+        id: pageLayer
 
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
         z: 10
+        visible: root.pageOpened || pageLayer.phase > 0.001
+        enabled: root.pageOpened
 
-        MouseArea {
-            anchors.fill: parent
-            enabled: root.anyPopupOpened
-            onClicked: root.closePopups()
+        // Фаза анимации: 1 открыта, 0 закрыта
+        property real phase: root.pageOpened ? 1 : 0
+        // Открытая страница выезжает справа, закрытая уезжает обратно
+        x: (1 - pageLayer.phase) * pageLayer.width
+
+        Behavior on phase {
+            NumberAnimation {
+                duration: Style.animation(root.pageOpened
+                    ? pageConfig.animationOpen : pageConfig.animationClose)
+                easing.type: root.pageOpened ? Easing.OutCubic : Easing.InCubic
+            }
         }
 
-        ControlCenterPopup {
-            id: settingsPopup
+        ControlCenterPageConfig {
+            id: pageConfig
+        }
 
-            anchors.centerIn: parent
-            factor: root.factor
-            opened: root.anyPopupOpened
-            title: root.popupTitle
-            onCloseRequested: root.closePopups()
+        readonly property int padding: Math.round(pageConfig.padding * root.factor)
+        readonly property int headerHeight:
+            Math.round(pageConfig.headerHeight * root.factor)
+        readonly property int headerGap: Math.round(pageConfig.headerGap * root.factor)
+        readonly property int backButtonSize:
+            Math.round(pageConfig.backButtonSize * root.factor)
+
+        // Клики по странице не доходят до корня Control Center
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        // Шапка: стрелка назад слева, заголовок по центру
+        Item {
+            id: pageHeader
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: pageLayer.padding
+            anchors.leftMargin: pageLayer.padding
+            anchors.rightMargin: pageLayer.padding
+            height: pageLayer.headerHeight
+
+            Item {
+                id: backButton
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: pageLayer.backButtonSize
+                height: width
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: pageConfig.backButtonRadius
+                    color: backHover.hovered
+                        ? Theme.selectionBackground : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation { duration: Style.animation(120) }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "arrow_back"
+                    color: Theme.foreground
+                    font.family: Style.iconFamily
+                    font.pixelSize: Math.round(pageConfig.backIconSize * root.factor)
+                }
+
+                HoverHandler {
+                    id: backHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped: root.closePopups()
+                }
+            }
+
+            Text {
+                anchors.fill: parent
+                anchors.leftMargin: pageLayer.backButtonSize + pageLayer.padding
+                anchors.rightMargin: pageLayer.backButtonSize + pageLayer.padding
+                text: root.pageTitle
+                color: Theme.foreground
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                font.family: Style.fontFamily
+                font.pixelSize: Math.round(pageConfig.headerFontSize * root.factor)
+            }
+        }
+
+        // Содержимое раздела: общие файлы без собственного оформления окна
+        Item {
+            id: pageContent
+
+            anchors.top: pageHeader.bottom
+            anchors.topMargin: pageLayer.headerGap
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: pageLayer.padding
+            anchors.rightMargin: pageLayer.padding
+            anchors.bottomMargin: pageLayer.padding
 
             DisplayPopupContent {
-                visible: root.activePopupName === "display"
+                visible: root.pageName === "display"
                 anchors.fill: parent
                 factor: root.factor
             }
 
             WifiPopupContent {
-                visible: root.activePopupName === "wifi"
+                visible: root.pageName === "wifi"
                 anchors.fill: parent
                 factor: root.factor
             }
 
             BluetoothPopupContent {
-                visible: root.activePopupName === "bluetooth"
+                visible: root.pageName === "bluetooth"
                 anchors.fill: parent
                 factor: root.factor
             }
 
             AudioPopupContent {
-                visible: root.activePopupName === "audio"
+                visible: root.pageName === "audio"
                 anchors.fill: parent
                 factor: root.factor
                 active: root.audioOpened
             }
 
             PowerPopupContent {
-                visible: root.activePopupName === "power"
-                    && root.powerAvailable
+                visible: root.pageName === "power" && root.powerAvailable
                 anchors.fill: parent
                 factor: root.factor
                 active: root.powerOpened
             }
+        }
+    }
+
+    // ==== Попап полного текста уведомления ====
+    Item {
+        id: notificationOverlay
+
+        anchors.fill: parent
+        z: 10
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.notificationPopupOpened
+            onClicked: root.notificationOpened = false
+        }
+
+        ControlCenterPopup {
+            anchors.centerIn: parent
+            factor: root.factor
+            opened: root.notificationPopupOpened
+            title: "Уведомление"
+            onCloseRequested: root.notificationOpened = false
 
             NotificationPopupContent {
-                visible: root.activePopupName === "notification"
                 anchors.fill: parent
                 factor: root.factor
                 item: root.notificationItem
