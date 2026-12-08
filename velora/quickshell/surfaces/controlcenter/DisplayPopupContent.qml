@@ -1,9 +1,8 @@
-// Содержимое попапа Display: карточки мониторов, масштаб, разрешение.
-// Оформление окна — снаружи, в ControlCenterPopup.
+// Содержимое попапа Display: карточки мониторов.
+// Масштаб меняется на карточке, разрешение раскрывается стрелкой.
 import QtQuick
-import Quickshell
 import Quickshell.Hyprland
-import qs.config
+import qs.services.desktop
 import qs.services.system
 import qs.theme
 
@@ -12,12 +11,40 @@ Item {
 
     property real factor: 1
 
+    // Какой монитор раскрыт: пустая строка — все карточки свёрнуты
+    property string expandedOutput: ""
+
+    // У какой карточки раскрыты кнопки поворота
+    property string rotationOutput: ""
+
+    readonly property var monitors: {
+        const list = Hyprland.monitors.values;
+        return list ? list : [];
+    }
     readonly property int cardGap: Math.round(config.displayCardGap * root.factor)
-    readonly property int cardHeight: Math.round(config.displayCardHeight * root.factor)
-    readonly property var monitors: Hyprland.monitors.values
+
+    // Отключённые мониторы: Hyprland не отдаёт их в active monitors.
+    readonly property var disabledMonitors: {
+        const result = [];
+        const map = DisplayManager.settings;
+        for (const key in map) {
+            if (map[key] && map[key].disabled)
+                result.push(key);
+        }
+        result.sort();
+        return result;
+    }
 
     ControlCenterConfig {
         id: config
+    }
+
+    function hasMonitor(name) {
+        for (let i = 0; i < root.monitors.length; i++) {
+            if (root.monitors[i].name === name)
+                return true;
+        }
+        return false;
     }
 
     // Главный монитор: сохранённый, иначе текущий в фокусе
@@ -50,229 +77,126 @@ Item {
         onTriggered: root.ensureMain()
     }
 
-    Column {
-        id: column
+    // Монитор исчез: свёрнуть его карточку
+    onMonitorsChanged: {
+        if (root.expandedOutput !== "" && !root.hasMonitor(root.expandedOutput))
+            root.expandedOutput = "";
+        if (root.rotationOutput !== "" && !root.hasMonitor(root.rotationOutput))
+            root.rotationOutput = "";
+        root.ensureMain();
+    }
+
+    DisplayLayoutMap {
+        id: layoutMap
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: root.cardGap
+        anchors.bottom: parent.bottom
+        factor: root.factor
+        monitors: root.monitors
+        mainName: MainMonitor.name
 
-        Repeater {
-            model: root.monitors
+        onLayoutRequested: (entries) => {
+            DisplayManager.applyLayout(entries);
+        }
+    }
 
-            Rectangle {
-                id: card
-                required property var modelData
+    Flickable {
+        id: listFlick
 
-                readonly property var ipc: card.modelData.lastIpcObject
-                readonly property int refresh: card.ipc && card.ipc.refreshRate
-                    ? Math.round(card.ipc.refreshRate) : 0
-                readonly property bool isMain: MainMonitor.name === card.modelData.name
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: layoutMap.top
+        anchors.bottomMargin: Math.round(config.displayMapGap * root.factor)
+        clip: true
+        contentWidth: width
+        contentHeight: listColumn.height
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
 
-                readonly property string scaleText: {
-                    const value = card.modelData.scale;
-                    const rounded = Math.round(value * 100) / 100;
-                    const text = rounded === Math.floor(rounded)
-                        ? rounded.toFixed(1)
-                        : rounded.toString();
-                    return text + "x";
-                }
-
-                readonly property string metaText: card.modelData.width + "x"
-                    + card.modelData.height + " · "
-                    + (card.refresh > 0 ? card.refresh + " Hz" : "—")
-                    + " · " + card.scaleText
-
-                width: column.width
-                height: root.cardHeight
-                radius: Math.round(config.displayCardRadius * root.factor)
-                color: Theme.selectionBackground
-
-                // Клики внутри карточки не закрывают попап
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {}
-                }
-
-                Rectangle {
-                    id: badge
-
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.leftMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
-                    width: Math.round(config.displayBadgeSize * root.factor)
-                    height: width
-                    radius: width / 2
-                    color: Theme.background
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "monitor"
-                        color: Theme.foreground
-                        font.family: Style.iconFamily
-                        font.pixelSize: Math.round(config.displayIconSize * root.factor)
-                        font.variableAxes: ({
-                            "FILL": 0,
-                            "wght": 400,
-                            "GRAD": 0,
-                            "opsz": 24
-                        })
-                    }
-                }
-
-                Text {
-                    id: monitorName
-
-                    anchors.left: badge.right
-                    anchors.leftMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.right: mainButton.left
-                    anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.top: parent.top
-                    anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
-                    text: card.modelData.name
-                    color: Theme.foreground
-                    elide: Text.ElideRight
-                    font.family: Style.fontFamily
-                    font.pixelSize: Math.round(config.displayNameFontSize * root.factor)
-                }
-
-                Text {
-                    anchors.left: monitorName.left
-                    anchors.right: monitorName.right
-                    anchors.top: monitorName.bottom
-                    anchors.topMargin: Math.round(1 * root.factor)
-                    text: card.metaText
-                    color: Theme.selectionForeground
-                    elide: Text.ElideRight
-                    font.family: Style.fontFamily
-                    font.pixelSize: Math.round(config.displayMetaFontSize * root.factor)
-                }
-
-                // Кнопка главного монитора
-                Rectangle {
-                    id: mainButton
-
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.topMargin: Math.round(config.displayCardPadding * root.factor)
-                    width: Math.round(config.displayMainButtonSize * root.factor)
-                    height: width
-                    radius: Math.round(5 * root.factor)
-                    color: card.isMain ? Theme.accent : Theme.background
-                    border.width: card.isMain ? 0 : Math.round(root.factor)
-                    border.color: Theme.selectionForeground
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "desktop_windows"
-                        color: card.isMain ? Theme.background : Theme.selectionForeground
-                        font.family: Style.iconFamily
-                        font.pixelSize: Math.round(11 * root.factor)
-                        font.variableAxes: ({
-                            "FILL": 0,
-                            "wght": 400,
-                            "GRAD": 0,
-                            "opsz": 24
-                        })
-                    }
-
-                    HoverHandler {
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: MainMonitor.setMonitor(card.modelData.name)
-                    }
-                }
-
-                // Масштаб: значения из Config.scaleValues
-                Row {
-                    id: scaleRow
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.top: badge.bottom
-                    anchors.topMargin: Math.round(config.displayRowGap * root.factor)
-                    spacing: Math.round(config.displayScaleGap * root.factor)
-
-                    Repeater {
-                        model: Config.scaleValues
-
-                        Rectangle {
-                            required property var modelData
-
-                            readonly property bool current:
-                                Math.abs(card.modelData.scale - modelData) < 0.01
-
-                            width: Math.max(0, Math.round(
-                                (scaleRow.width - scaleRow.spacing * (Config.scaleValues.length - 1))
-                                / Config.scaleValues.length))
-                            height: Math.round(config.displayScaleHeight * root.factor)
-                            radius: Math.round(4 * root.factor)
-                            color: current ? Theme.accent : Theme.background
-                            border.width: current ? 0 : Math.round(root.factor)
-                            border.color: Theme.selectionForeground
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: modelData.toFixed(2).replace(/0$/, "") + "x"
-                                color: current ? Theme.background : Theme.selectionForeground
-                                font.family: Style.fontFamily
-                                font.pixelSize: Math.round(config.displayScaleFontSize * root.factor)
-                            }
-                        }
-                    }
-                }
-
-                // Разрешение и частота
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: Math.round(config.displayCardPadding * root.factor)
-                    text: "Resolution"
-                    color: Theme.selectionForeground
-                    font.family: Style.fontFamily
-                    font.pixelSize: Math.round(config.displayLabelFontSize * root.factor)
-                }
-
-                Text {
-                    anchors.right: resolutionArrow.left
-                    anchors.rightMargin: Math.round(4 * root.factor)
-                    anchors.verticalCenter: resolutionArrow.verticalCenter
-                    text: card.modelData.width + "x" + card.modelData.height
-                        + (card.refresh > 0 ? " @ " + card.refresh + " Hz" : "")
-                    color: Theme.selectionForeground
-                    font.family: Style.fontFamily
-                    font.pixelSize: Math.round(config.displayLabelFontSize * root.factor)
-                }
-
-                Text {
-                    id: resolutionArrow
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: Math.round(config.displayCardPadding * root.factor)
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: Math.round(config.displayCardPadding * root.factor)
-                    text: "chevron_right"
-                    color: Theme.selectionForeground
-                    font.family: Style.iconFamily
-                    font.pixelSize: Math.round(config.displayIconSize * root.factor)
-                    font.variableAxes: ({
-                        "FILL": 0,
-                        "wght": 400,
-                        "GRAD": 0,
-                        "opsz": 24
-                    })
-                }
+        // Клик по свободному месту закрывает раскрытый список режимов
+        TapHandler {
+            acceptedButtons: Qt.LeftButton
+            onTapped: {
+                if (root.expandedOutput !== "")
+                    root.expandedOutput = "";
+                if (root.rotationOutput !== "")
+                    root.rotationOutput = "";
             }
         }
+
+        Column {
+            id: listColumn
+
+            width: listFlick.width
+            spacing: root.cardGap
+
+            Repeater {
+                model: root.monitors
+
+                DisplayMonitorCard {
+                    required property var modelData
+
+                    width: listColumn.width
+                    monitor: modelData
+                    factor: root.factor
+                    isMain: MainMonitor.name === modelData.name
+                    expanded: root.expandedOutput === modelData.name
+                    rotationExpanded: root.rotationOutput === modelData.name
+                    canDisable: root.monitors.length > 1
+
+                    onExpandRequested: {
+                        const opening = root.expandedOutput !== modelData.name;
+                        root.expandedOutput = opening ? modelData.name : "";
+                        if (opening)
+                            root.rotationOutput = "";
+                    }
+                    onRotationRequested: {
+                        const opening = root.rotationOutput !== modelData.name;
+                        root.rotationOutput = opening ? modelData.name : "";
+                        if (opening)
+                            root.expandedOutput = "";
+                    }
+                    onRotationApplied: ControlCenterState.close()
+                    onCollapseRequested: {
+                        root.expandedOutput = "";
+                        root.rotationOutput = "";
+                    }
+                    onMainRequested: MainMonitor.setMonitor(modelData.name)
+                    onToggleDisabledRequested: DisplayManager.disableOutput(
+                        modelData.name)
+                }
+            }
+
+            Repeater {
+                model: root.disabledMonitors
+
+                DisplayDisabledMonitor {
+                    required property var modelData
+
+                    width: listColumn.width
+                    factor: root.factor
+                    name: modelData
+
+                    onEnableRequested: DisplayManager.enableOutput(modelData)
+                }
+            }
+
+            // Последний блок списка: ночной режим
+            DisplayNightMode {
+                width: listColumn.width
+                factor: root.factor
+            }
+        }
+    }
+
+    Text {
+        anchors.centerIn: listFlick
+        visible: root.monitors.length === 0
+        text: "Нет мониторов"
+        color: Theme.selectionForeground
+        font.family: Style.fontFamily
+        font.pixelSize: Math.round(config.displayLabelFontSize * root.factor)
     }
 }

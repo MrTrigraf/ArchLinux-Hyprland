@@ -6,7 +6,9 @@
 -- ============================================================================
 
 -- Persistent workspaces и привязка к мониторам.
--- 1..5 — главный монитор, 6..10 — второй.
+-- 1..5 — первый монитор, 6..10 — второй. Это стартовая привязка:
+-- выбранный в Display главный монитор применяет
+-- services/system/WorkspaceMonitors.qml.
 -- hl.get_monitors() при отсутствии композитора возвращает пустой список,
 -- поэтому вызов защищён pcall: verify-config не должен падать.
 local function apply_workspace_monitors()
@@ -37,6 +39,14 @@ local function apply_workspace_monitors()
 end
 
 apply_workspace_monitors()
+
+-- Монитор может быть подключён позже загрузки конфига.
+-- В этот момент первых правил для 6..10 ещё нет: hl.get_monitors()
+-- возвращает только eDP. Пересобираем привязку при hotplug.
+hl.on("hyprland.start", apply_workspace_monitors)
+hl.on("monitor.added", apply_workspace_monitors)
+hl.on("monitor.removed", apply_workspace_monitors)
+hl.on("monitor.layout_changed", apply_workspace_monitors)
 
 -- ============================================================================
 -- GLOBAL RULES

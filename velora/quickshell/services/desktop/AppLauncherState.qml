@@ -19,6 +19,7 @@ Singleton {
         ThemeLauncherState.close();
         CalendarLauncherState.close();
         ControlCenterState.close();
+        NotificationLauncherState.close();
         root.opened = true;
     }
 

@@ -41,6 +41,10 @@ QtObject {
 
     // Логических пикселей на design-пиксель.
     readonly property real factor: {
+        // Экран отключён: объект стал недействительным
+        if (!metrics.screen)
+            return 1.0;
+
         const minDensity = 1.5;
         const maxDensity = 15;
 

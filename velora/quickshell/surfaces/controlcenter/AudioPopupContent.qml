@@ -62,7 +62,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: Math.round(config.audioTopHeight * root.factor)
-        radius: Math.round(10 * root.factor)
+        radius: 5
         color: Theme.selectionBackground
 
         Text {
@@ -211,7 +211,7 @@ Item {
 
                 width: ListView.view.width
                 height: root.deviceRowHeight
-                radius: Math.round(4 * root.factor)
+                radius: 5
                 color: sinkHover.hovered
                     ? Qt.lighter(Theme.selectionBackground, 1.15)
                     : "transparent"
@@ -367,7 +367,7 @@ Item {
 
                 width: ListView.view.width
                 height: root.deviceRowHeight
-                radius: Math.round(4 * root.factor)
+                radius: 5
                 color: sourceHover.hovered
                     ? Qt.lighter(Theme.selectionBackground, 1.15)
                     : "transparent"

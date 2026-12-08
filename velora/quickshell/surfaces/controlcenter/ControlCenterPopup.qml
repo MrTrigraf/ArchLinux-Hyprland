@@ -1,4 +1,4 @@
-// Общий попап Control Center: фон, заголовок, кнопка закрытия, анимация.
+// Попап полного текста уведомления: фон, заголовок, кнопка закрытия, анимация.
 // Наполнение передаётся дочерними элементами.
 import QtQuick
 import qs.theme
@@ -56,7 +56,7 @@ Item {
         id: panel
 
         anchors.fill: parent
-        radius: Math.round(config.radius * root.factor)
+        radius: config.radius
         color: Qt.rgba(root.baseColor.r, root.baseColor.g, root.baseColor.b,
             config.opacity)
         border.width: Math.round(root.factor)
@@ -100,7 +100,7 @@ Item {
         anchors.rightMargin: root.padding
         width: root.closeButtonSize
         height: width
-        radius: Math.round(config.closeButtonRadius * root.factor)
+        radius: config.closeButtonRadius
         color: closeHover.hovered ? Theme.accent : Theme.selectionBackground
 
         Behavior on color {

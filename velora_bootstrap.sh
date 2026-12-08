@@ -117,6 +117,9 @@ PACMAN_PKGS=(
   # Панель и лаунчер
   quickshell
 
+  # Ночной режим: фильтр синего света
+  hyprsunset
+
   # GUI-приложения
   firefox telegram-desktop obsidian
 
@@ -151,12 +154,13 @@ PACMAN_PKGS=(
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
 # === 2a. Пакеты по модулям железа ===
-# Батарея → power-profiles-daemon (управление CPU-профилями через ACPI).
+# Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
+# (управление CPU-профилями через ACPI).
 if has_battery; then
-  echo "[detect] батарея обнаружена — ставлю power-profiles-daemon"
-  sudo pacman -S --needed --noconfirm power-profiles-daemon
+  echo "[detect] батарея обнаружена — ставлю upower power-profiles-daemon"
+  sudo pacman -S --needed --noconfirm upower power-profiles-daemon
 else
-  echo "[detect] батареи нет — пропускаю power-profiles-daemon"
+  echo "[detect] батареи нет — пропускаю upower power-profiles-daemon"
 fi
 
 # Подсветка → brightnessctl (управление яркостью встроенной панели).
@@ -166,6 +170,22 @@ if has_backlight; then
 else
   echo "[detect] подсветки нет — пропускаю brightnessctl"
 fi
+
+# Внешние мониторы → ddcutil и i2c-tools: яркость по DDC/CI.
+# Ставятся всегда.
+# Пакеты дают правило udev, автозагрузку i2c-dev и группу i2c.
+echo "[deps] ставлю ddcutil i2c-tools"
+sudo pacman -S --needed --noconfirm ddcutil i2c-tools
+if ! getent group i2c > /dev/null; then
+  echo "[deps] создаю группу i2c"
+  sudo groupadd --system i2c
+fi
+if ! id -nG "$USER" | tr ' ' '\n' | grep -qx i2c; then
+  echo "[deps] добавляю $USER в группу i2c (нужен повторный вход)"
+  sudo usermod -aG i2c "$USER"
+fi
+# Модуль нужен сразу: без него /dev/i2c-* не появится до перезагрузки.
+sudo modprobe i2c-dev
 
 # Bluetooth → bluez + blueman (стек и GUI-менеджер).
 if has_bluetooth; then
@@ -197,12 +217,12 @@ yay -S --needed --noconfirm "${AUR_PKGS[@]}"
 # PipeWire — всегда (аудио-стек, user-сервисы).
 systemctl --user enable --now pipewire pipewire-pulse wireplumber
 
-# power-profiles-daemon — только при батарее (system-сервис).
+# upower и power-profiles-daemon — только при батарее (system-сервисы).
 if has_battery; then
-  echo "[svc] Включаю power-profiles-daemon.service"
-  sudo systemctl enable --now power-profiles-daemon.service
+  echo "[svc] Включаю upower.service power-profiles-daemon.service"
+  sudo systemctl enable --now upower.service power-profiles-daemon.service
 else
-  echo "[svc] Пропускаю power-profiles-daemon"
+  echo "[svc] Пропускаю upower power-profiles-daemon"
 fi
 
 # bluetooth — только при BT-адаптере (system-сервис).

@@ -10,13 +10,13 @@ Rectangle {
     property real factor: 1
     property int iconSize: 18
     property int fontSize: 15
-    property int cornerRadius: 8
+    property int cornerRadius: 5
     property string placeholder: "Search"
 
     readonly property alias input: field
 
     color: "transparent"
-    radius: Math.round(root.cornerRadius * factor)
+    radius: root.cornerRadius
 
     Text {
         id: icon

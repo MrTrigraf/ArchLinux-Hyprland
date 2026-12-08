@@ -9,3 +9,7 @@ singleton AppUsage 1.0 AppUsage.qml
 singleton CalendarLauncherState 1.0 CalendarLauncherState.qml
 singleton ControlCenterState 1.0 ControlCenterState.qml
 singleton GameModeState 1.0 GameModeState.qml
+singleton IdleInhibitState 1.0 IdleInhibitState.qml
+singleton Notifications 1.0 Notifications.qml
+singleton NotificationLauncherState 1.0 NotificationLauncherState.qml
+singleton LauncherHost 1.0 LauncherHost.qml

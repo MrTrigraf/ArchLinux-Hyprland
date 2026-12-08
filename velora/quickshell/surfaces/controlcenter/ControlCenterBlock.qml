@@ -25,7 +25,7 @@ Item {
     property bool badgeOverlay: false
     property string badgeOverlayGlyph: "shield_lock"
 
-    property int radius: 10
+    property int radius: 5
     property int padding: 8
     property int badgeSize: 28
     property int iconSize: 15
@@ -39,7 +39,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Math.round(root.radius * root.factor)
+        radius: root.radius
         color: hover.hovered && root.available
             ? Qt.lighter(Theme.selectionBackground, 1.15)
             : Theme.selectionBackground

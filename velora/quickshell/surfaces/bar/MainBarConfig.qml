@@ -15,10 +15,6 @@ QtObject {
     // Промежуток в правой секции: раскладка и Control Center ближе друг к другу
     readonly property int rightContentGap: 6
 
-    // Диапазон workspace главного бара
-    readonly property int workspaceFirst: 1
-    readonly property int workspaceLast: 5
-
     // Значки правой секции (имена Material Symbols)
     readonly property string controlCenterGlyph: "tune"
 

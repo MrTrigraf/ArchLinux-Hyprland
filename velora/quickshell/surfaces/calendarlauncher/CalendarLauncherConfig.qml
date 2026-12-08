@@ -8,7 +8,7 @@ QtObject {
     readonly property int width: 234
     readonly property int height: 210
     readonly property real opacity: 0.97
-    readonly property int radius: 10
+    readonly property int radius: 5
 
     // Внутренние отступы
     readonly property int padding: 8
@@ -29,5 +29,5 @@ QtObject {
     readonly property int dayCellWidth: 27
     readonly property int dayCellHeight: 14
     readonly property int dayGap: 2
-    readonly property int dayRadius: 3
+    readonly property int dayRadius: 5
 }

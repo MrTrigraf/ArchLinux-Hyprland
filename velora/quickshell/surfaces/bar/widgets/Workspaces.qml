@@ -10,7 +10,7 @@ Row {
     // Множитель размера экрана, передаёт секция
     property real factor: 1
 
-    // Диапазон workspace главного бара: 1..5
+    // Диапазон workspace задаёт бар: главный 1–5, второй 6–10
     property int first: 1
     property int last: 5
 

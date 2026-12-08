@@ -10,7 +10,7 @@ GridView {
     property int cardWidth: 150
     property int cardHeight: 92
     property int cardGap: 10
-    property int cardRadius: 8
+    property int cardRadius: 5
     property int selectedIndex: 0
     property bool paneActive: true
 
@@ -77,7 +77,7 @@ GridView {
 
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(root.cardRadius * root.factor)
+            radius: root.cardRadius
             color: cell.palette ? cell.palette.background : Theme.background
             clip: true
 
@@ -136,7 +136,7 @@ GridView {
             // Рамка выбора рисуется поверх содержимого
             Rectangle {
                 anchors.fill: parent
-                radius: Math.round(root.cardRadius * root.factor)
+                radius: root.cardRadius
                 color: "transparent"
                 border.width: cell.index === root.selectedIndex ? 2 : 1
                 border.color: cell.index === root.selectedIndex
