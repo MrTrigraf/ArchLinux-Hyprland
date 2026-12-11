@@ -161,20 +161,33 @@ PACMAN_PKGS=(
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
 # === 2б. Folio: сборка из исходников ===
-# Folio не packaged в Arch. Ставим его из тега, чтобы установка была
-# воспроизводимой. cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
-FOLIO_VERSION="0.8.7"
+# Folio не packaged в Arch. Ставим последний выпущенный тег: версия
+# не фиксируется, поэтому пересборка после обновления подхватит новый релиз.
+# cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
+FOLIO_REPO="https://github.com/omacom/folio.git"
 FOLIO_SRC="$HOME/.local/src/folio"
+
+# Последний стабильный тег вида vX.Y.Z. Пре-релизы отбрасываются.
+FOLIO_TAG="$(
+  git ls-remote --tags --refs "$FOLIO_REPO" 'v*' \
+    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $NF }' \
+    | sort -V \
+    | tail -n 1
+)"
+if [ -z "$FOLIO_TAG" ]; then
+  echo "Ошибка: не удалось определить последний тег Folio"
+  exit 1
+fi
 
 if [ ! -d "$FOLIO_SRC/.git" ]; then
   mkdir -p "$(dirname "$FOLIO_SRC")"
-  git clone --depth 1 --branch "v$FOLIO_VERSION" \
-    https://github.com/omacom/folio.git "$FOLIO_SRC"
+  git clone --depth 1 --branch "$FOLIO_TAG" "$FOLIO_REPO" "$FOLIO_SRC"
 else
-  git -C "$FOLIO_SRC" fetch --tags --depth 1 origin
-  git -C "$FOLIO_SRC" checkout --detach "v$FOLIO_VERSION"
+  git -C "$FOLIO_SRC" fetch --tags --prune --force origin
+  git -C "$FOLIO_SRC" checkout --detach "$FOLIO_TAG"
 fi
 
+echo "[folio] сборка тега $FOLIO_TAG"
 cmake -S "$FOLIO_SRC" -B "$FOLIO_SRC/build" \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 cmake --build "$FOLIO_SRC/build"
@@ -382,6 +395,12 @@ link_safe "$THEMING_DIR/qt/qt5ct/qt5ct.conf"             ~/.config/qt5ct/qt5ct.c
 link_safe "$THEMING_DIR/qt/qt5ct/colors/velora.conf"     ~/.config/qt5ct/colors/velora.conf
 link_safe "$THEMING_DIR/qt/qt6ct/qt6ct.conf"             ~/.config/qt6ct/qt6ct.conf
 link_safe "$THEMING_DIR/qt/qt6ct/colors/velora.conf"     ~/.config/qt6ct/colors/velora.conf
+
+# === 10в. Folio: цветовая тема ===
+# Folio читает цвета только из ~/.local/state/omarchy/current/theme/colors.toml.
+# Папка theme — симлинк на velora/folio/theme; colors.toml пишет theme set.
+FOLIO_THEME_DIR="$VELORA_DIR/folio/theme"
+link_safe "$FOLIO_THEME_DIR" ~/.local/state/omarchy/current/theme
 
 # === 10б. Симлинк fontconfig ===
 # Исходный конфиг, не производный файл темы: задаёт sans-serif, serif,

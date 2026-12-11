@@ -36,6 +36,7 @@ set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/hyprlock/wallpaper.conf \
     $VELORA_ROOT/cmus/current.theme \
     $VELORA_ROOT/btop/themes/velora.theme \
+    $VELORA_ROOT/folio/theme/colors.toml \
     $VELORA_ROOT/appearance/gtk/gtk-3.0/gtk.css \
     $VELORA_ROOT/appearance/gtk/gtk-4.0/gtk.css \
     $VELORA_ROOT/appearance/qt/qt5ct/colors/velora.conf \

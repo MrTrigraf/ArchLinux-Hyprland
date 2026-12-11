@@ -9,9 +9,11 @@ velora/appearance/qt/qt6ct/colors/velora.conf
 velora/hypr/theme.lua
 velora/cmus/current.theme
 velora/btop/themes/velora.theme
+velora/folio/theme/colors.toml
 velora/hyprlock/wallpaper.conf
 velora/fish/fish_variables
 velora/hypr/monitors.lua
 velora/themes/current
+velora/.backups/
 velora/quickshell/theme/Theme.qml
 .qmlls.ini
