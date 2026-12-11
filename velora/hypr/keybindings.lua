@@ -31,7 +31,7 @@ hl.gesture({
 ---------------------
 
 local terminal    = "kitty"
-local fileManager = "nautilus"
+local fileManager = "folio"
 local browser     = "firefox"
 local ide         = "nvim"
 
@@ -58,6 +58,7 @@ hl.bind("SHIFT + Print",            hl.dsp.exec_cmd("hyprshot --mode region --ou
 ---- hotkase ----
 hl.bind(mainMod .. " + Q",          hl.dsp.window.close())
 hl.bind(mainMod .. " + V",          hl.dsp.window.float({ action = "toggle" })) --float
+hl.bind(mainMod .. " + F",          hl.dsp.window.fullscreen()) --fullscreen
 hl.bind(mainMod .. " + P",          hl.dsp.window.pseudo()) --переключение в маленький размер
 hl.bind(mainMod .. " + SHIFT + J",  hl.dsp.layout("togglesplit")) --переключение сплита
 hl.bind(mainMod .. " + SHIFT + R",  hl.dsp.exit())

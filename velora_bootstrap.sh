@@ -114,6 +114,9 @@ PACMAN_PKGS=(
   # CLI-утилиты
   less fastfetch btop wl-clipboard
 
+  # Сборка Folio: make, gcc и git уже есть в base/base-devel.
+  cmake
+
   # Панель и лаунчер
   quickshell
 
@@ -124,7 +127,8 @@ PACMAN_PKGS=(
   firefox telegram-desktop obsidian
 
   # Файловый менеджер
-  nautilus sushi file-roller viewnior
+  file-roller viewnior papers
+  qt6-multimedia gvfs xdg-user-dirs
 
   # Автомонтирование
   udiskie
@@ -145,7 +149,10 @@ PACMAN_PKGS=(
   gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire
 
   # Медиа
-  showtime cmus impression
+  showtime cmus
+
+  # Запись дисков
+  impression
 
   # Прочее
   qbittorrent
@@ -153,7 +160,27 @@ PACMAN_PKGS=(
 
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
-# === 2a. Пакеты по модулям железа ===
+# === 2б. Folio: сборка из исходников ===
+# Folio не packaged в Arch. Ставим его из тега, чтобы установка была
+# воспроизводимой. cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
+FOLIO_VERSION="0.8.7"
+FOLIO_SRC="$HOME/.local/src/folio"
+
+if [ ! -d "$FOLIO_SRC/.git" ]; then
+  mkdir -p "$(dirname "$FOLIO_SRC")"
+  git clone --depth 1 --branch "v$FOLIO_VERSION" \
+    https://github.com/omacom/folio.git "$FOLIO_SRC"
+else
+  git -C "$FOLIO_SRC" fetch --tags --depth 1 origin
+  git -C "$FOLIO_SRC" checkout --detach "v$FOLIO_VERSION"
+fi
+
+cmake -S "$FOLIO_SRC" -B "$FOLIO_SRC/build" \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build "$FOLIO_SRC/build"
+sudo cmake --install "$FOLIO_SRC/build"
+
+# === 2в. Пакеты по модулям железа ===
 # Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
 # (управление CPU-профилями через ACPI).
 if has_battery; then

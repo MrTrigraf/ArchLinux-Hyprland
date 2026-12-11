@@ -32,6 +32,17 @@ PanelWindow {
     readonly property bool launcherHost: root.targetScreen !== null
         && LauncherHost.monitor === root.targetScreen.name
 
+    // На этом экране есть развёрнутое на весь экран окно.
+    // У HyprlandToplevel нет свойства fullscreen: полный экран считается
+    // по активному workspace монитора — HyprlandWorkspace.hasFullscreen.
+    readonly property bool fullscreenOnScreen: {
+        const monitor = Hyprland.monitorFor(root.targetScreen);
+        if (!monitor)
+            return false;
+        const workspace = monitor.activeWorkspace;
+        return workspace ? workspace.hasFullscreen : false;
+    }
+
     // Диапазон workspace этого бара: главный 1–5, второй 6–10
     property int workspaceFirst: 1
     property int workspaceLast: 5
@@ -209,7 +220,11 @@ PanelWindow {
     screen: root.targetScreen
 
     // До готовности данных Hyprland бар скрыт. Аварийный случай — forceVisible.
-    visible: metrics.dataReady || root.forceVisible
+    // На fullscreen активного окна бар тоже скрывается. Если в fullscreen
+    // открыт лаунчер или уведомление, окно возвращается без резерва места:
+    // содержимое рисуется поверх приложения.
+    visible: (metrics.dataReady || root.forceVisible)
+        && (!root.fullscreenOnScreen || root.launcherOpened || surface.active)
 
     MainBarConfig {
         id: config
@@ -299,8 +314,10 @@ PanelWindow {
 
     // Окно прозрачное: форму рисует Rectangle ниже
     color: "transparent"
-    // Верхнее место резервирует только полоса бара, независимо от высоты окна
-    exclusiveZone: metrics.px(Style.topMargin + config.height)
+    // Верхнее место резервирует только полоса бара, независимо от высоты окна.
+    // В fullscreen место не резервируется: окно лаунчера рисуется поверх.
+    exclusiveZone: root.fullscreenOnScreen
+        ? 0 : metrics.px(Style.topMargin + config.height)
 
     aboveWindows: true
     WlrLayershell.layer: WlrLayer.Overlay
