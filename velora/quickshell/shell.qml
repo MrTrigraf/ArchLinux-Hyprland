@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.services.desktop
 import qs.services.system
 import qs.surfaces.bar
@@ -269,6 +270,33 @@ ShellRoot {
                     Theme.wallpaperPath
                 ]);
             }
+        }
+    }
+
+    // Защита от простоя привязана к отдельной поверхности, а не к бару:
+    // в fullscreen бар скрывается, его surface перестаёт быть mapped,
+    // и Hyprland снимает idle-ингибитор. Крошечная поверхность на нижнем
+    // слое остаётся mapped и держит ингибитор, не мешая fullscreen.
+    PanelWindow {
+        id: idleInhibitSurface
+
+        visible: true
+        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        color: Qt.rgba(0, 0, 0, 0.01)
+        exclusionMode: ExclusionMode.Ignore
+        aboveWindows: false
+        WlrLayershell.layer: WlrLayer.Bottom
+        anchors {
+            bottom: true
+            right: true
+        }
+        implicitWidth: 1
+        implicitHeight: 1
+        focusable: false
+
+        IdleInhibitor {
+            window: idleInhibitSurface
+            enabled: IdleInhibitState.enabled
         }
     }
 

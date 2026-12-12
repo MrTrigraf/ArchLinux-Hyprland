@@ -2,13 +2,15 @@
 # Генератор: Folio
 #
 # Вызывается из _theme_generate (theme.fish) после разбора
-# активной темы. Пишет velora/folio/theme/colors.toml.
-# Файл не коммитится в git.
+# активной темы. Пишет velora/folio/theme/colors.toml
+# и velora/folio/theme.name.
+# Файлы не коммитятся в git.
 #
-# Folio читает цвета только из
+# Folio и Omatunes читают цвета из
 # ~/.local/state/omarchy/current/theme/colors.toml.
 # Bootstrap делает ~/.local/state/omarchy/current/theme
 # симлинком на velora/folio/theme.
+# theme.name Omatunes использует для live-переключения темы.
 #
 # Формат — Omarchy colors.toml: mode = "dark" | "light",
 # затем accent, background, foreground и именованные цвета.
@@ -101,6 +103,12 @@ function _gen_folio
     set -l accent_key (_theme_meta accent)
     if test -z "$accent_key"
         set accent_key color4
+    end
+
+    set -l theme_name (_theme_meta name)
+    if test -z "$theme_name"
+        echo "Ошибка [folio]: нет метаданных 'name' темы" >&2
+        return 1
     end
 
     set -l bg (_theme_color background)
@@ -213,4 +221,12 @@ function _gen_folio
         return 1
     end
     echo "  [folio] $dir/colors.toml"
+
+    # Omatunes сравнивает theme.name при проверке смены темы.
+    _folio_write $VELORA_ROOT/folio/theme.name $theme_name
+    or begin
+        echo "Ошибка [folio]: не удалось записать $VELORA_ROOT/folio/theme.name" >&2
+        return 1
+    end
+    echo "  [folio] $VELORA_ROOT/folio/theme.name"
 end

@@ -70,11 +70,8 @@ PanelWindow {
     property bool controlCenterLoaded: false
     property bool notificationLauncherLoaded: false
 
-    // Защита от простоя: отдельной поверхности нет, используется окно бара
-    IdleInhibitor {
-        window: root
-        enabled: IdleInhibitState.enabled
-    }
+    // Защита от простоя живёт в отдельной поверхности shell.qml:
+    // окно бара скрывается в fullscreen, и IdleInhibitor на нём перестаёт работать.
 
     // Выгрузка после анимации закрытия. Ждём длительность анимации,
     // иначе содержимое исчезает без плавного сжатия поверхности.

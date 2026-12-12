@@ -7,9 +7,9 @@ velora/appearance/gtk/gtk-4.0/gtk.css
 velora/appearance/qt/qt5ct/colors/velora.conf
 velora/appearance/qt/qt6ct/colors/velora.conf
 velora/hypr/theme.lua
-velora/cmus/current.theme
 velora/btop/themes/velora.theme
 velora/folio/theme/colors.toml
+velora/folio/theme.name
 velora/hyprlock/wallpaper.conf
 velora/fish/fish_variables
 velora/hypr/monitors.lua
