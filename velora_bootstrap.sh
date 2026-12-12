@@ -165,16 +165,15 @@ PACMAN_PKGS=(
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
 # === 2б. Folio: сборка из исходников ===
-# Folio не packaged в Arch. Ставим последний выпущенный тег: версия
-# не фиксируется, поэтому пересборка после обновления подхватит новый релиз.
-# cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
-FOLIO_REPO="https://github.com/omacom/folio.git"
+# Folio не packaged в Arch. Ставим последний тег форка Velora с русским
+# интерфейсом: версия не фиксируется, пересборка подхватит новый релиз.
+FOLIO_REPO="https://github.com/MrTrigraf/folio.git"
 FOLIO_SRC="$HOME/.local/src/folio"
 
-# Последний стабильный тег вида vX.Y.Z. Пре-релизы отбрасываются.
+# Последний тег форка вида vX.Y.Z-velora.N.
 FOLIO_TAG="$(
   git ls-remote --tags --refs "$FOLIO_REPO" 'v*' \
-    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $NF }' \
+    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+-velora\.[0-9]+$/ { print $NF }' \
     | sort -V \
     | tail -n 1
 )"
@@ -187,6 +186,8 @@ if [ ! -d "$FOLIO_SRC/.git" ]; then
   mkdir -p "$(dirname "$FOLIO_SRC")"
   git clone --depth 1 --branch "$FOLIO_TAG" "$FOLIO_REPO" "$FOLIO_SRC"
 else
+  # Клон мог остаться от upstream; origin переводится на форк.
+  git -C "$FOLIO_SRC" remote set-url origin "$FOLIO_REPO"
   git -C "$FOLIO_SRC" fetch --tags --prune --force origin
   git -C "$FOLIO_SRC" checkout --detach "$FOLIO_TAG"
 fi
@@ -197,32 +198,35 @@ cmake -S "$FOLIO_SRC" -B "$FOLIO_SRC/build" \
 cmake --build "$FOLIO_SRC/build"
 sudo cmake --install "$FOLIO_SRC/build"
 
-# === 2г. Omatunes: release-бинарник ===
-# Берём готовый бинарник последнего
-# релиза и ставим в /opt с симлинками в /usr/local. Удаление —
-# sudo omatunes-uninstall.
-OMATUNES_REPO="https://github.com/Balthazzahr/omatunes.git"
+# === 2г. Omatunes: release-бинарник форка Velora ===
+# Берём готовый бинарник последнего релиза форка и ставим в /opt
+# с симлинками в /usr/local. Удаление — sudo omatunes-uninstall.
+OMATUNES_REPO="https://github.com/MrTrigraf/omatunes.git"
 OMATUNES_TAG="$(
   git ls-remote --tags --refs "$OMATUNES_REPO" 'v*' \
-    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $NF }' \
+    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+-velora\.[0-9]+$/ { print $NF }' \
     | sort -V \
     | tail -n 1
 )"
 if [ -z "$OMATUNES_TAG" ]; then
-  echo "Ошибка: не удалось определить последний тег Omatunes"
+  echo "Ошибка: не удалось определить последний тег Omatunes Velora"
   exit 1
 fi
 
 OMATUNES_TMP="$(mktemp -d)"
 trap 'rm -rf -- "$OMATUNES_TMP"' EXIT
-OMATUNES_URL="https://github.com/Balthazzahr/omatunes/releases/download/$OMATUNES_TAG"
-OMATUNES_RAW="https://raw.githubusercontent.com/Balthazzahr/omatunes/$OMATUNES_TAG"
+OMATUNES_URL="https://github.com/MrTrigraf/omatunes/releases/download/$OMATUNES_TAG"
+OMATUNES_RAW="https://raw.githubusercontent.com/MrTrigraf/omatunes/$OMATUNES_TAG"
 
 echo "[omatunes] установка $OMATUNES_TAG"
 curl -fL -o "$OMATUNES_TMP/omatunes" "$OMATUNES_URL/omatunes"
+curl -fL -o "$OMATUNES_TMP/SHA256SUMS" "$OMATUNES_URL/SHA256SUMS"
 curl -fL -o "$OMATUNES_TMP/omatunes.desktop" "$OMATUNES_RAW/scripts/omatunes.desktop"
 curl -fL -o "$OMATUNES_TMP/omatunes.png" "$OMATUNES_RAW/assets/omatunes.png"
 chmod 755 "$OMATUNES_TMP/omatunes"
+
+# Проверка скачанного бинарника по SHA256 из release.
+(cd "$OMATUNES_TMP" && sha256sum -c SHA256SUMS)
 
 # MIME-типы для файлового менеджера. Omatunes 1.3.0 не разбирает аргументы
 # файла, поэтому ассоциация только открывает плеер, но не запускает трек.
