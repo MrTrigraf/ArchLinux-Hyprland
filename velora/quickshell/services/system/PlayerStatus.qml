@@ -1,4 +1,4 @@
-// Плеер MPRIS: cmus, Firefox и любой другой MPRIS-клиент.
+// Плеер MPRIS: Omatunes, Firefox и любой другой MPRIS-клиент.
 // Блок в Control Center показывается, пока открыт трек.
 // Позиция обновляется раз в секунду: quickshell не следит за ней сам.
 pragma Singleton

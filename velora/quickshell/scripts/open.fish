@@ -39,17 +39,13 @@ switch $ext
             xdg-open $path >/dev/null 2>&1 &
         end
     case mp3 flac ogg wav aac m4a opus wma alac ape wv dsf dff
-        # Ждём готовности сокета cmus, иначе команда теряется
-        if not cmus-remote -Q >/dev/null 2>&1
-            kitty --detach --class cmus-floating -e cmus >/dev/null 2>&1 &
-            for i in (seq 1 30)
-                sleep 0.1
-                if cmus-remote -Q >/dev/null 2>&1
-                    break
-                end
-            end
+        # Omatunes 1.3.0 не разбирает аргументы файла; omatunes-open
+        # записывает трек в db.json и запускает воспроизведение.
+        if command -q omatunes-open
+            omatunes-open $path >/dev/null 2>&1 &
+        else
+            xdg-open $path >/dev/null 2>&1 &
         end
-        cmus-remote -f $path >/dev/null 2>&1
     case mp4 avi mkv mov wmv flv webm m4v 3gp mpg mpeg ts vob ogv ogm rmvb qt
         if command -q showtime
             showtime $path >/dev/null 2>&1 &

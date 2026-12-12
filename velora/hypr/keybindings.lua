@@ -51,7 +51,7 @@ hl.bind(mainMod .. " + T",          hl.dsp.exec_cmd("qs ipc -p ~/.config/hypr/ve
 hl.bind(mainMod .. " + C",          hl.dsp.exec_cmd("qs ipc -p ~/.config/hypr/velora/quickshell call controlcenter toggle"))
 hl.bind(mainMod .. " + SHIFT + L",  hl.dsp.exec_cmd("hyprlock --config ~/.config/hypr/velora/hyprlock/hyprlock.conf"))
 hl.bind(mainMod .. " + CTRL + R",   hl.dsp.exec_cmd("pkill -x qs; while pgrep -x qs >/dev/null; do sleep 0.05; done; qs -p ~/.config/hypr/velora/quickshell"))
-hl.bind(mainMod .. " + SHIFT + P",  hl.dsp.exec_cmd(terminal .. " --class cmus-floating -e cmus"))
+hl.bind(mainMod .. " + SHIFT + P",  hl.dsp.exec_cmd("omatunes"))
 ---- utils ----
 hl.bind("Print",                    hl.dsp.exec_cmd("hyprshot --mode region --clipboard-only")) --PrintScrin в буфер
 hl.bind("SHIFT + Print",            hl.dsp.exec_cmd("hyprshot --mode region --output-folder ~/Изображения")) --PrintScrin на диск

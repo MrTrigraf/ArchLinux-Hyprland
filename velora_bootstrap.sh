@@ -12,7 +12,7 @@ VELORA_DIR="$HOME/.config/hypr/velora"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 # Проверка, что репозиторий развёрнут в ~/.config/hypr/ до запуска.
-for dir in fish starship hypridle cmus appearance system-watchers; do
+for dir in fish starship hypridle omatunes appearance system-watchers; do
   if [ ! -d "$VELORA_DIR/$dir" ]; then
     echo "Ошибка: нет $VELORA_DIR/$dir"
     echo "Разверните репозиторий в ~/.config/hypr/ до запуска bootstrap."
@@ -107,12 +107,16 @@ PACMAN_PKGS=(
 
   # Аудио
   pipewire pipewire-pulse pipewire-jack wireplumber pavucontrol playerctl
+  opus alsa-lib
 
   # Shell
   fish starship lsd
 
   # CLI-утилиты
-  less fastfetch btop wl-clipboard
+  less fastfetch btop wl-clipboard curl jq
+
+  # Desktop-интеграция: MIME, меню приложений, кэш иконок
+  desktop-file-utils xdg-utils gtk-update-icon-cache
 
   # Сборка Folio: make, gcc и git уже есть в base/base-devel.
   cmake
@@ -149,7 +153,7 @@ PACMAN_PKGS=(
   gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire
 
   # Медиа
-  showtime cmus
+  showtime
 
   # Запись дисков
   impression
@@ -161,24 +165,133 @@ PACMAN_PKGS=(
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
 # === 2б. Folio: сборка из исходников ===
-# Folio не packaged в Arch. Ставим его из тега, чтобы установка была
-# воспроизводимой. cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
-FOLIO_VERSION="0.8.7"
+# Folio не packaged в Arch. Ставим последний выпущенный тег: версия
+# не фиксируется, поэтому пересборка после обновления подхватит новый релиз.
+# cmake уже в PACMAN_PKGS, make/gcc/git — из base-devel.
+FOLIO_REPO="https://github.com/omacom/folio.git"
 FOLIO_SRC="$HOME/.local/src/folio"
+
+# Последний стабильный тег вида vX.Y.Z. Пре-релизы отбрасываются.
+FOLIO_TAG="$(
+  git ls-remote --tags --refs "$FOLIO_REPO" 'v*' \
+    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $NF }' \
+    | sort -V \
+    | tail -n 1
+)"
+if [ -z "$FOLIO_TAG" ]; then
+  echo "Ошибка: не удалось определить последний тег Folio"
+  exit 1
+fi
 
 if [ ! -d "$FOLIO_SRC/.git" ]; then
   mkdir -p "$(dirname "$FOLIO_SRC")"
-  git clone --depth 1 --branch "v$FOLIO_VERSION" \
-    https://github.com/omacom/folio.git "$FOLIO_SRC"
+  git clone --depth 1 --branch "$FOLIO_TAG" "$FOLIO_REPO" "$FOLIO_SRC"
 else
-  git -C "$FOLIO_SRC" fetch --tags --depth 1 origin
-  git -C "$FOLIO_SRC" checkout --detach "v$FOLIO_VERSION"
+  git -C "$FOLIO_SRC" fetch --tags --prune --force origin
+  git -C "$FOLIO_SRC" checkout --detach "$FOLIO_TAG"
 fi
 
+echo "[folio] сборка тега $FOLIO_TAG"
 cmake -S "$FOLIO_SRC" -B "$FOLIO_SRC/build" \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 cmake --build "$FOLIO_SRC/build"
 sudo cmake --install "$FOLIO_SRC/build"
+
+# === 2г. Omatunes: release-бинарник ===
+# Берём готовый бинарник последнего
+# релиза и ставим в /opt с симлинками в /usr/local. Удаление —
+# sudo omatunes-uninstall.
+OMATUNES_REPO="https://github.com/Balthazzahr/omatunes.git"
+OMATUNES_TAG="$(
+  git ls-remote --tags --refs "$OMATUNES_REPO" 'v*' \
+    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print $NF }' \
+    | sort -V \
+    | tail -n 1
+)"
+if [ -z "$OMATUNES_TAG" ]; then
+  echo "Ошибка: не удалось определить последний тег Omatunes"
+  exit 1
+fi
+
+OMATUNES_TMP="$(mktemp -d)"
+trap 'rm -rf -- "$OMATUNES_TMP"' EXIT
+OMATUNES_URL="https://github.com/Balthazzahr/omatunes/releases/download/$OMATUNES_TAG"
+OMATUNES_RAW="https://raw.githubusercontent.com/Balthazzahr/omatunes/$OMATUNES_TAG"
+
+echo "[omatunes] установка $OMATUNES_TAG"
+curl -fL -o "$OMATUNES_TMP/omatunes" "$OMATUNES_URL/omatunes"
+curl -fL -o "$OMATUNES_TMP/omatunes.desktop" "$OMATUNES_RAW/scripts/omatunes.desktop"
+curl -fL -o "$OMATUNES_TMP/omatunes.png" "$OMATUNES_RAW/assets/omatunes.png"
+chmod 755 "$OMATUNES_TMP/omatunes"
+
+# MIME-типы для файлового менеджера. Omatunes 1.3.0 не разбирает аргументы
+# файла, поэтому ассоциация только открывает плеер, но не запускает трек.
+sed -i '/^MimeType=/d' "$OMATUNES_TMP/omatunes.desktop"
+sed -i '/^Categories=/i MimeType=audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/x-wav;audio/wav;audio/mp4;audio/x-m4a;audio/aac;audio/x-aiff;audio/aiff;' \
+  "$OMATUNES_TMP/omatunes.desktop"
+sed -i 's#^Exec=.*#Exec=env WGPU_BACKEND=gl,vulkan omatunes-open %f#' \
+  "$OMATUNES_TMP/omatunes.desktop"
+
+sudo install -d -m 755 /opt/omatunes
+sudo install -m 755 "$OMATUNES_TMP/omatunes" /opt/omatunes/omatunes
+sudo install -m 755 "$VELORA_DIR/omatunes/omatunes-open" /opt/omatunes/omatunes-open
+sudo install -m 644 "$OMATUNES_TMP/omatunes.desktop" /opt/omatunes/omatunes.desktop
+sudo install -m 644 "$OMATUNES_TMP/omatunes.png" /opt/omatunes/omatunes.png
+printf '%s\n' "$OMATUNES_TAG" | sudo tee /opt/omatunes/VERSION >/dev/null
+sha256sum /opt/omatunes/omatunes | sed 's#/opt/omatunes/##' \
+  | sudo tee /opt/omatunes/SHA256SUMS >/dev/null
+sudo rm -f /opt/omatunes/PATCH
+
+sudo tee /opt/omatunes/uninstall.sh >/dev/null <<'OMATUNES_UNINSTALL'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Запускай через sudo: sudo omatunes-uninstall" >&2
+    exit 1
+fi
+rm -f /usr/local/bin/omatunes
+rm -f /usr/local/bin/omatunes-open
+rm -f /usr/local/bin/omatunes-uninstall
+rm -f /usr/local/share/applications/omatunes.desktop
+rm -f /usr/local/share/icons/hicolor/256x256/apps/omatunes.png
+rm -rf /opt/omatunes
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+    user_home="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+    if [ -n "$user_home" ] && [ -f "$user_home/.config/mimeapps.list" ]; then
+        runuser -u "$SUDO_USER" -- \
+            sed -i '/omatunes\.desktop/d' "$user_home/.config/mimeapps.list" 2>/dev/null || true
+    fi
+fi
+command -v update-desktop-database >/dev/null 2>&1 \
+  && update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 \
+  && gtk-update-icon-cache -q -t -f /usr/local/share/icons/hicolor >/dev/null 2>&1 || true
+echo "Omatunes удалён."
+echo "Пользовательские данные остались в ~/.config/omatunes."
+OMATUNES_UNINSTALL
+
+sudo chmod 755 /opt/omatunes/uninstall.sh
+
+sudo install -d -m 755 /usr/local/share/applications
+sudo install -d -m 755 /usr/local/share/icons/hicolor/256x256/apps
+sudo ln -sfn /opt/omatunes/omatunes /usr/local/bin/omatunes
+sudo ln -sfn /opt/omatunes/omatunes-open /usr/local/bin/omatunes-open
+sudo ln -sfn /opt/omatunes/uninstall.sh /usr/local/bin/omatunes-uninstall
+sudo install -m 644 /opt/omatunes/omatunes.desktop \
+  /usr/local/share/applications/omatunes.desktop
+sudo ln -sfn /opt/omatunes/omatunes.png \
+  /usr/local/share/icons/hicolor/256x256/apps/omatunes.png
+
+sudo update-desktop-database /usr/local/share/applications || true
+sudo gtk-update-icon-cache -q -t -f /usr/local/share/icons/hicolor || true
+
+# Omatunes становится обработчиком аудиофайлов.
+for mime in audio/mpeg audio/flac audio/ogg audio/opus audio/x-wav audio/wav \
+            audio/mp4 audio/x-m4a audio/aac audio/x-aiff audio/aiff; do
+  xdg-mime default omatunes.desktop "$mime" 2>/dev/null || true
+done
+
+echo "[omatunes] установлен $OMATUNES_TAG"
 
 # === 2в. Пакеты по модулям железа ===
 # Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
@@ -331,7 +444,7 @@ ensure_faillock_deny0
 sudo chsh -s /usr/bin/fish "$USER"
 
 # === 8. Генерация производных файлов темы ===
-# Нужна до симлинков: cmus, GTK и Qt ссылаются на сгенерированные файлы.
+# Нужна до симлинков: GTK и Qt ссылаются на сгенерированные файлы.
 # Команда theme set откатывает изменения при сбое генератора.
 THEME_SCRIPT="$VELORA_DIR/appearance/theme.fish"
 DEFAULT_THEME="kanagawa-paper"
@@ -350,16 +463,6 @@ fi
 link_safe "$VELORA_DIR/fish" ~/.config/fish
 link_safe "$VELORA_DIR/starship/starship.toml" ~/.config/starship.toml
 link_safe "velora/hypridle/hypridle.conf" ~/.config/hypr/hypridle.conf
-
-# === 9b. Симлинки cmus (тема + rc) ===
-# Симлинкуем ОТДЕЛЬНЫЕ ФАЙЛЫ, не папку целиком: cmus пишет в неё
-# runtime-данные (autosave, lib.pl, playlists) — это состояние, не тема.
-# cmus ищет тему по имени в ~/.config/cmus: velora.theme → current.theme.
-CMUS_DIR="$VELORA_DIR/cmus"
-
-mkdir -p ~/.config/cmus
-link_safe "$CMUS_DIR/current.theme" ~/.config/cmus/velora.theme
-link_safe "$CMUS_DIR/rc" ~/.config/cmus/rc
 
 # === 9c. Симлинк btop ===
 # btop ищет темы в "$HOME/.config/btop/themes", поэтому симлинкуется папка
@@ -382,6 +485,14 @@ link_safe "$THEMING_DIR/qt/qt5ct/qt5ct.conf"             ~/.config/qt5ct/qt5ct.c
 link_safe "$THEMING_DIR/qt/qt5ct/colors/velora.conf"     ~/.config/qt5ct/colors/velora.conf
 link_safe "$THEMING_DIR/qt/qt6ct/qt6ct.conf"             ~/.config/qt6ct/qt6ct.conf
 link_safe "$THEMING_DIR/qt/qt6ct/colors/velora.conf"     ~/.config/qt6ct/colors/velora.conf
+
+# === 10а. Folio и Omatunes: цветовая тема ===
+# Folio и Omatunes читают цвета из ~/.local/state/omarchy/current/theme/colors.toml.
+# Папка theme — симлинк на velora/folio/theme; colors.toml пишет theme set.
+# theme.name нужен Omatunes для live-переключения темы.
+FOLIO_THEME_DIR="$VELORA_DIR/folio/theme"
+link_safe "$FOLIO_THEME_DIR" ~/.local/state/omarchy/current/theme
+link_safe "$VELORA_DIR/folio/theme.name" ~/.local/state/omarchy/current/theme.name
 
 # === 10б. Симлинк fontconfig ===
 # Исходный конфиг, не производный файл темы: задаёт sans-serif, serif,
