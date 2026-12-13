@@ -32,9 +32,9 @@ switch $ext
         else
             xdg-open $path >/dev/null 2>&1 &
         end
-    case png jpg jpeg webp gif bmp ico tiff avif
-        if command -q viewnior
-            viewnior $path >/dev/null 2>&1 &
+    case png jpg jpeg webp gif bmp ico tiff avif jxl heic heif tga ppm pgm pbm xbm xpm
+        if command -q omaview
+            omaview open $path >/dev/null 2>&1 &
         else
             xdg-open $path >/dev/null 2>&1 &
         end
@@ -47,8 +47,8 @@ switch $ext
             xdg-open $path >/dev/null 2>&1 &
         end
     case mp4 avi mkv mov wmv flv webm m4v 3gp mpg mpeg ts vob ogv ogm rmvb qt
-        if command -q showtime
-            showtime $path >/dev/null 2>&1 &
+        if command -q omaview
+            omaview open $path >/dev/null 2>&1 &
         else
             xdg-open $path >/dev/null 2>&1 &
         end

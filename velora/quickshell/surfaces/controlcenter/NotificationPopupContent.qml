@@ -24,14 +24,17 @@ Item {
         : Notifications.groupFor(root.entry)
     readonly property color groupColor: Notifications.colorForGroup(root.group)
 
-    // Шапка: значок и заголовок
+    // Шапка: значок и заголовок. Высота растёт, если название переносится
+    // на вторую строку, и не выходит за пределы попапа.
     Item {
         id: header
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: Math.round(config.notificationPopupHeaderHeight * root.factor)
+        height: Math.max(
+            Math.round(config.notificationPopupHeaderHeight * root.factor),
+            headerText.implicitHeight)
 
         IconImage {
             id: headerIcon
@@ -63,8 +66,8 @@ Item {
                     ? root.entry.summary : ""
                 color: root.groupColor
                 textFormat: Text.PlainText
-                elide: Text.ElideRight
-                wrapMode: Text.NoWrap
+                // Wrap, как в теле: длинное название переносится, а не режется
+                wrapMode: Text.Wrap
                 font.family: Style.fontFamily
                 font.bold: true
                 font.pixelSize: Math.round(

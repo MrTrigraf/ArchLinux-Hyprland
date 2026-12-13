@@ -118,9 +118,6 @@ PACMAN_PKGS=(
   # Desktop-интеграция: MIME, меню приложений, кэш иконок
   desktop-file-utils xdg-utils gtk-update-icon-cache
 
-  # Сборка Folio: make, gcc и git уже есть в base/base-devel.
-  cmake
-
   # Панель и лаунчер
   quickshell
 
@@ -131,7 +128,7 @@ PACMAN_PKGS=(
   firefox telegram-desktop obsidian
 
   # Файловый менеджер
-  file-roller viewnior papers
+  file-roller papers
   qt6-multimedia gvfs xdg-user-dirs
 
   # Автомонтирование
@@ -149,12 +146,6 @@ PACMAN_PKGS=(
   # Уведомления
   libnotify
 
-  # GStreamer
-  gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire
-
-  # Медиа
-  showtime
-
   # Запись дисков
   impression
 
@@ -164,130 +155,72 @@ PACMAN_PKGS=(
 
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
-# === 2б. Folio: сборка из исходников ===
-# Folio не packaged в Arch. Ставим последний тег форка Velora с русским
-# интерфейсом: версия не фиксируется, пересборка подхватит новый релиз.
-FOLIO_REPO="https://github.com/MrTrigraf/folio.git"
-FOLIO_SRC="$HOME/.local/src/folio"
+# === 2б. Folio: пакет из последнего release форка Velora ===
+# Ассет в каждом релизе называется одинаково, поэтому адрес постоянный.
+# Установщик тег не читает: версия видна в pacman -Q.
+FOLIO_URL="https://github.com/MrTrigraf/folio/releases/latest/download"
+FOLIO_ASSET="folio-velora-x86_64.pkg.tar.zst"
 
-# Последний тег форка вида vX.Y.Z-velora.N.
-FOLIO_TAG="$(
-  git ls-remote --tags --refs "$FOLIO_REPO" 'v*' \
-    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+-velora\.[0-9]+$/ { print $NF }' \
-    | sort -V \
-    | tail -n 1
-)"
-if [ -z "$FOLIO_TAG" ]; then
-  echo "Ошибка: не удалось определить последний тег Folio"
-  exit 1
-fi
+FOLIO_TMP="$(mktemp -d)"
+echo "[folio] скачивание $FOLIO_ASSET"
+curl -fL -o "$FOLIO_TMP/$FOLIO_ASSET" "$FOLIO_URL/$FOLIO_ASSET"
+curl -fL -o "$FOLIO_TMP/SHA256SUMS" "$FOLIO_URL/SHA256SUMS"
+(cd "$FOLIO_TMP" && sha256sum -c SHA256SUMS)
 
-if [ ! -d "$FOLIO_SRC/.git" ]; then
-  mkdir -p "$(dirname "$FOLIO_SRC")"
-  git clone --depth 1 --branch "$FOLIO_TAG" "$FOLIO_REPO" "$FOLIO_SRC"
-else
-  # Клон мог остаться от upstream; origin переводится на форк.
-  git -C "$FOLIO_SRC" remote set-url origin "$FOLIO_REPO"
-  git -C "$FOLIO_SRC" fetch --tags --prune --force origin
-  git -C "$FOLIO_SRC" checkout --detach "$FOLIO_TAG"
-fi
+# Файлы старой установки из исходников не принадлежат пакету, и обычный
+# pacman -U отказал бы с конфликтом. --overwrite заменяет их на месте:
+# отдельного шага «удалить всё до установки» нет.
+echo "[folio] установка $FOLIO_ASSET"
+sudo pacman -U --noconfirm \
+  --overwrite '/usr/bin/folio' \
+  --overwrite '/usr/share/applications/folio*.desktop' \
+  --overwrite '/usr/share/xdg-desktop-portal/portals/folio.portal' \
+  --overwrite '/usr/share/icons/hicolor/scalable/apps/folio.svg' \
+  --overwrite '/usr/share/dbus-1/services/*folio*' \
+  --overwrite '/usr/share/folio/*' \
+  --overwrite '/usr/share/doc/folio/*' \
+  --overwrite '/usr/share/licenses/folio/*' \
+  "$FOLIO_TMP/$FOLIO_ASSET"
+rm -rf -- "$FOLIO_TMP"
+echo "[folio] установлен"
 
-echo "[folio] сборка тега $FOLIO_TAG"
-cmake -S "$FOLIO_SRC" -B "$FOLIO_SRC/build" \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-cmake --build "$FOLIO_SRC/build"
-sudo cmake --install "$FOLIO_SRC/build"
-
-# === 2г. Omatunes: release-бинарник форка Velora ===
-# Берём готовый бинарник последнего релиза форка и ставим в /opt
-# с симлинками в /usr/local. Удаление — sudo omatunes-uninstall.
-OMATUNES_REPO="https://github.com/MrTrigraf/omatunes.git"
-OMATUNES_TAG="$(
-  git ls-remote --tags --refs "$OMATUNES_REPO" 'v*' \
-    | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+-velora\.[0-9]+$/ { print $NF }' \
-    | sort -V \
-    | tail -n 1
-)"
-if [ -z "$OMATUNES_TAG" ]; then
-  echo "Ошибка: не удалось определить последний тег Omatunes Velora"
-  exit 1
-fi
+# === 2г. Omatunes: пакет из последнего release форка Velora ===
+# Ассет в каждом релизе называется одинаково, адрес постоянный.
+# Установщик тег не читает: версия видна в pacman -Q.
+OMATUNES_URL="https://github.com/MrTrigraf/omatunes/releases/latest/download"
+OMATUNES_ASSET="omatunes-velora-x86_64.pkg.tar.zst"
 
 OMATUNES_TMP="$(mktemp -d)"
-trap 'rm -rf -- "$OMATUNES_TMP"' EXIT
-OMATUNES_URL="https://github.com/MrTrigraf/omatunes/releases/download/$OMATUNES_TAG"
-OMATUNES_RAW="https://raw.githubusercontent.com/MrTrigraf/omatunes/$OMATUNES_TAG"
-
-echo "[omatunes] установка $OMATUNES_TAG"
-curl -fL -o "$OMATUNES_TMP/omatunes" "$OMATUNES_URL/omatunes"
+echo "[omatunes] скачивание $OMATUNES_ASSET"
+curl -fL -o "$OMATUNES_TMP/$OMATUNES_ASSET" "$OMATUNES_URL/$OMATUNES_ASSET"
 curl -fL -o "$OMATUNES_TMP/SHA256SUMS" "$OMATUNES_URL/SHA256SUMS"
-curl -fL -o "$OMATUNES_TMP/omatunes.desktop" "$OMATUNES_RAW/scripts/omatunes.desktop"
-curl -fL -o "$OMATUNES_TMP/omatunes.png" "$OMATUNES_RAW/assets/omatunes.png"
-chmod 755 "$OMATUNES_TMP/omatunes"
-
-# Проверка скачанного бинарника по SHA256 из release.
 (cd "$OMATUNES_TMP" && sha256sum -c SHA256SUMS)
 
-# MIME-типы для файлового менеджера. Omatunes 1.3.0 не разбирает аргументы
-# файла, поэтому ассоциация только открывает плеер, но не запускает трек.
-sed -i '/^MimeType=/d' "$OMATUNES_TMP/omatunes.desktop"
-sed -i '/^Categories=/i MimeType=audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/x-wav;audio/wav;audio/mp4;audio/x-m4a;audio/aac;audio/x-aiff;audio/aiff;' \
-  "$OMATUNES_TMP/omatunes.desktop"
-sed -i 's#^Exec=.*#Exec=env WGPU_BACKEND=gl,vulkan omatunes-open %f#' \
-  "$OMATUNES_TMP/omatunes.desktop"
-
-sudo install -d -m 755 /opt/omatunes
-sudo install -m 755 "$OMATUNES_TMP/omatunes" /opt/omatunes/omatunes
-sudo install -m 755 "$VELORA_DIR/omatunes/omatunes-open" /opt/omatunes/omatunes-open
-sudo install -m 644 "$OMATUNES_TMP/omatunes.desktop" /opt/omatunes/omatunes.desktop
-sudo install -m 644 "$OMATUNES_TMP/omatunes.png" /opt/omatunes/omatunes.png
-printf '%s\n' "$OMATUNES_TAG" | sudo tee /opt/omatunes/VERSION >/dev/null
-sha256sum /opt/omatunes/omatunes | sed 's#/opt/omatunes/##' \
-  | sudo tee /opt/omatunes/SHA256SUMS >/dev/null
-sudo rm -f /opt/omatunes/PATCH
-
-sudo tee /opt/omatunes/uninstall.sh >/dev/null <<'OMATUNES_UNINSTALL'
-#!/usr/bin/env bash
-set -euo pipefail
-if [ "$(id -u)" -ne 0 ]; then
-    echo "Запускай через sudo: sudo omatunes-uninstall" >&2
-    exit 1
-fi
-rm -f /usr/local/bin/omatunes
-rm -f /usr/local/bin/omatunes-open
-rm -f /usr/local/bin/omatunes-uninstall
-rm -f /usr/local/share/applications/omatunes.desktop
-rm -f /usr/local/share/icons/hicolor/256x256/apps/omatunes.png
-rm -rf /opt/omatunes
-if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
-    user_home="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
-    if [ -n "$user_home" ] && [ -f "$user_home/.config/mimeapps.list" ]; then
-        runuser -u "$SUDO_USER" -- \
-            sed -i '/omatunes\.desktop/d' "$user_home/.config/mimeapps.list" 2>/dev/null || true
-    fi
-fi
-command -v update-desktop-database >/dev/null 2>&1 \
-  && update-desktop-database /usr/local/share/applications >/dev/null 2>&1 || true
-command -v gtk-update-icon-cache >/dev/null 2>&1 \
-  && gtk-update-icon-cache -q -t -f /usr/local/share/icons/hicolor >/dev/null 2>&1 || true
-echo "Omatunes удалён."
-echo "Пользовательские данные остались в ~/.config/omatunes."
-OMATUNES_UNINSTALL
-
-sudo chmod 755 /opt/omatunes/uninstall.sh
-
-sudo install -d -m 755 /usr/local/share/applications
-sudo install -d -m 755 /usr/local/share/icons/hicolor/256x256/apps
-sudo ln -sfn /opt/omatunes/omatunes /usr/local/bin/omatunes
-sudo ln -sfn /opt/omatunes/omatunes-open /usr/local/bin/omatunes-open
-sudo ln -sfn /opt/omatunes/uninstall.sh /usr/local/bin/omatunes-uninstall
-sudo install -m 644 /opt/omatunes/omatunes.desktop \
-  /usr/local/share/applications/omatunes.desktop
-sudo ln -sfn /opt/omatunes/omatunes.png \
+# Старая установка в /opt с симлинками в /usr/local: её файлы не
+# принадлежат пакету, а симлинк /usr/local/bin/omatunes перекрыл бы
+# бинарник из /usr/bin. Пользовательские данные в ~/.config/omatunes
+# не трогаем.
+sudo rm -f \
+  /usr/local/bin/omatunes \
+  /usr/local/bin/omatunes-open \
+  /usr/local/bin/omatunes-uninstall \
+  /usr/local/share/applications/omatunes.desktop \
   /usr/local/share/icons/hicolor/256x256/apps/omatunes.png
+sudo rm -rf /opt/omatunes
 
-sudo update-desktop-database /usr/local/share/applications || true
-sudo gtk-update-icon-cache -q -t -f /usr/local/share/icons/hicolor || true
+echo "[omatunes] установка $OMATUNES_ASSET"
+sudo pacman -U --noconfirm "$OMATUNES_TMP/$OMATUNES_ASSET"
+rm -rf -- "$OMATUNES_TMP"
+
+# Обёртка Velora остаётся отдельным скриптом: Omatunes 1.3.0 не разбирает
+# аргументы файла, desktop вызывает omatunes-open, а тот пишет трек
+# в db.json и запускает плеер.
+sudo install -Dm 755 "$VELORA_DIR/omatunes/omatunes-open" /usr/local/bin/omatunes-open
+
+# После удаления desktop-файла из /usr/local чистим его кеш, иначе файловый
+# менеджер видит запись, которой больше нет.
+sudo update-desktop-database /usr/local/share/applications 2>/dev/null || true
+sudo gtk-update-icon-cache -q -t -f /usr/local/share/icons/hicolor 2>/dev/null || true
 
 # Omatunes становится обработчиком аудиофайлов.
 for mime in audio/mpeg audio/flac audio/ogg audio/opus audio/x-wav audio/wav \
@@ -295,7 +228,33 @@ for mime in audio/mpeg audio/flac audio/ogg audio/opus audio/x-wav audio/wav \
   xdg-mime default omatunes.desktop "$mime" 2>/dev/null || true
 done
 
-echo "[omatunes] установлен $OMATUNES_TAG"
+echo "[omatunes] установлен"
+
+# === 2д. Omaview: пакет из последнего release форка Velora ===
+# Ассет в каждом релизе называется одинаково, адрес постоянный.
+OMAVIEW_URL="https://github.com/MrTrigraf/omaview/releases/latest/download"
+OMAVIEW_ASSET="omaview-velora-x86_64.pkg.tar.zst"
+
+OMAVIEW_TMP="$(mktemp -d)"
+echo "[omaview] скачивание $OMAVIEW_ASSET"
+curl -fL -o "$OMAVIEW_TMP/$OMAVIEW_ASSET" "$OMAVIEW_URL/$OMAVIEW_ASSET"
+curl -fL -o "$OMAVIEW_TMP/SHA256SUMS" "$OMAVIEW_URL/SHA256SUMS"
+(cd "$OMAVIEW_TMP" && sha256sum -c SHA256SUMS)
+
+echo "[omaview] установка $OMAVIEW_ASSET"
+sudo pacman -U --noconfirm "$OMAVIEW_TMP/$OMAVIEW_ASSET"
+rm -rf -- "$OMAVIEW_TMP"
+
+# Картинки и видео открывает Omaview; музыка остаётся за Omatunes.
+for mime in image/jpeg image/png image/gif image/webp image/bmp image/tiff \
+            image/svg+xml image/x-icon image/x-tga image/heif image/heic image/avif image/jxl \
+            video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo \
+            video/mpeg video/ogg video/x-flv video/x-ms-wmv video/3gpp video/3gpp2 \
+            video/x-ms-asf video/x-ogm+ogg video/x-theora+ogg video/mp2t video/x-m4v; do
+  xdg-mime default omaview.desktop "$mime" 2>/dev/null || true
+done
+
+echo "[omaview] установлен"
 
 # === 2в. Пакеты по модулям железа ===
 # Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
@@ -490,10 +449,11 @@ link_safe "$THEMING_DIR/qt/qt5ct/colors/velora.conf"     ~/.config/qt5ct/colors/
 link_safe "$THEMING_DIR/qt/qt6ct/qt6ct.conf"             ~/.config/qt6ct/qt6ct.conf
 link_safe "$THEMING_DIR/qt/qt6ct/colors/velora.conf"     ~/.config/qt6ct/colors/velora.conf
 
-# === 10а. Folio и Omatunes: цветовая тема ===
-# Folio и Omatunes читают цвета из ~/.local/state/omarchy/current/theme/colors.toml.
+# === 10а. Folio, Omatunes и Omaview: цветовая тема ===
+# Все три читают ~/.local/state/omarchy/current/theme/colors.toml.
 # Папка theme — симлинк на velora/folio/theme; colors.toml пишет theme set.
 # theme.name нужен Omatunes для live-переключения темы.
+# Omaview берёт тот же путь по умолчанию, отдельной привязки ему не нужно.
 FOLIO_THEME_DIR="$VELORA_DIR/folio/theme"
 link_safe "$FOLIO_THEME_DIR" ~/.local/state/omarchy/current/theme
 link_safe "$VELORA_DIR/folio/theme.name" ~/.local/state/omarchy/current/theme.name
