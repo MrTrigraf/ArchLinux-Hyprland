@@ -11,8 +11,21 @@ fi
 VELORA_DIR="$HOME/.config/hypr/velora"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
+# Удаляет временные каталоги при любом выходе, включая ошибки.
+TMP_DIRS=()
+
+cleanup_tmp() {
+  local dir
+  for dir in "${TMP_DIRS[@]}"; do
+    if [ -n "$dir" ]; then
+      rm -rf -- "$dir"
+    fi
+  done
+}
+trap cleanup_tmp EXIT
+
 # Проверка, что репозиторий развёрнут в ~/.config/hypr/ до запуска.
-for dir in fish starship hypridle omatunes appearance system-watchers; do
+for dir in fish starship hypridle folio hypr kitty quickshell themes appearance system-watchers; do
   if [ ! -d "$VELORA_DIR/$dir" ]; then
     echo "Ошибка: нет $VELORA_DIR/$dir"
     echo "Разверните репозиторий в ~/.config/hypr/ до запуска bootstrap."
@@ -157,13 +170,14 @@ PACMAN_PKGS=(
 
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
 
-# === 2б. Folio: пакет из последнего release форка Velora ===
+# === 2а. Folio: пакет из последнего release форка Velora ===
 # Ассет в каждом релизе называется одинаково, поэтому адрес постоянный.
 # Установщик тег не читает: версия видна в pacman -Q.
 FOLIO_URL="https://github.com/MrTrigraf/folio/releases/latest/download"
 FOLIO_ASSET="folio-velora-x86_64.pkg.tar.zst"
 
 FOLIO_TMP="$(mktemp -d)"
+TMP_DIRS+=("$FOLIO_TMP")
 echo "[folio] скачивание $FOLIO_ASSET"
 curl -fL -o "$FOLIO_TMP/$FOLIO_ASSET" "$FOLIO_URL/$FOLIO_ASSET"
 curl -fL -o "$FOLIO_TMP/SHA256SUMS" "$FOLIO_URL/SHA256SUMS"
@@ -186,13 +200,17 @@ sudo pacman -U --noconfirm \
 rm -rf -- "$FOLIO_TMP"
 echo "[folio] установлен"
 
-# === 2г. Omatunes: пакет из последнего release форка Velora ===
+# Folio становится обработчиком каталогов.
+xdg-mime default folio.desktop inode/directory 2>/dev/null || true
+
+# === 2б. Omatunes: пакет из последнего release форка Velora ===
 # Ассет в каждом релизе называется одинаково, адрес постоянный.
 # Установщик тег не читает: версия видна в pacman -Q.
 OMATUNES_URL="https://github.com/MrTrigraf/omatunes/releases/latest/download"
 OMATUNES_ASSET="omatunes-velora-x86_64.pkg.tar.zst"
 
 OMATUNES_TMP="$(mktemp -d)"
+TMP_DIRS+=("$OMATUNES_TMP")
 echo "[omatunes] скачивание $OMATUNES_ASSET"
 curl -fL -o "$OMATUNES_TMP/$OMATUNES_ASSET" "$OMATUNES_URL/$OMATUNES_ASSET"
 curl -fL -o "$OMATUNES_TMP/SHA256SUMS" "$OMATUNES_URL/SHA256SUMS"
@@ -214,11 +232,6 @@ echo "[omatunes] установка $OMATUNES_ASSET"
 sudo pacman -U --noconfirm "$OMATUNES_TMP/$OMATUNES_ASSET"
 rm -rf -- "$OMATUNES_TMP"
 
-# Обёртка Velora остаётся отдельным скриптом: Omatunes 1.3.0 не разбирает
-# аргументы файла, desktop вызывает omatunes-open, а тот пишет трек
-# в db.json и запускает плеер.
-sudo install -Dm 755 "$VELORA_DIR/omatunes/omatunes-open" /usr/local/bin/omatunes-open
-
 # После удаления desktop-файла из /usr/local чистим его кеш, иначе файловый
 # менеджер видит запись, которой больше нет.
 sudo update-desktop-database /usr/local/share/applications 2>/dev/null || true
@@ -232,12 +245,13 @@ done
 
 echo "[omatunes] установлен"
 
-# === 2д. Omaview: пакет из последнего release форка Velora ===
+# === 2в. Omaview: пакет из последнего release форка Velora ===
 # Ассет в каждом релизе называется одинаково, адрес постоянный.
 OMAVIEW_URL="https://github.com/MrTrigraf/omaview/releases/latest/download"
 OMAVIEW_ASSET="omaview-velora-x86_64.pkg.tar.zst"
 
 OMAVIEW_TMP="$(mktemp -d)"
+TMP_DIRS+=("$OMAVIEW_TMP")
 echo "[omaview] скачивание $OMAVIEW_ASSET"
 curl -fL -o "$OMAVIEW_TMP/$OMAVIEW_ASSET" "$OMAVIEW_URL/$OMAVIEW_ASSET"
 curl -fL -o "$OMAVIEW_TMP/SHA256SUMS" "$OMAVIEW_URL/SHA256SUMS"
@@ -249,7 +263,8 @@ rm -rf -- "$OMAVIEW_TMP"
 
 # Картинки и видео открывает Omaview; музыка остаётся за Omatunes.
 for mime in image/jpeg image/png image/gif image/webp image/bmp image/tiff \
-            image/svg+xml image/x-icon image/x-tga image/heif image/heic image/avif image/jxl \
+            image/svg+xml image/x-icon image/x-tga image/x-portable-pixmap image/x-portable-graymap \
+            image/x-portable-bitmap image/x-xbitmap image/x-xpixmap image/heif image/heic image/avif image/jxl \
             video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo \
             video/mpeg video/ogg video/x-flv video/x-ms-wmv video/3gpp video/3gpp2 \
             video/x-ms-asf video/x-ogm+ogg video/x-theora+ogg video/mp2t video/x-m4v; do
@@ -258,7 +273,7 @@ done
 
 echo "[omaview] установлен"
 
-# === 2в. Пакеты по модулям железа ===
+# === 2г. Пакеты по модулям железа ===
 # Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
 # (управление CPU-профилями через ACPI).
 if has_battery; then
@@ -303,6 +318,7 @@ fi
 # === 3. Установка yay (AUR-хелпер) ===
 if ! command -v yay &>/dev/null; then
   TMPDIR_YAY=$(mktemp -d)
+  TMP_DIRS+=("$TMPDIR_YAY")
   git clone https://aur.archlinux.org/yay-bin.git "$TMPDIR_YAY/yay-bin"
   (cd "$TMPDIR_YAY/yay-bin" && makepkg -si --noconfirm)
   rm -rf "$TMPDIR_YAY"

@@ -7,10 +7,12 @@ if test -z "$path"
     exit 1
 end
 
-# Папка открывается файловым менеджером
+# Папка открывается файловым менеджером Folio
 if test -d "$path"
-    if command -q nautilus
-        nautilus $path >/dev/null 2>&1 &
+    if command -q folio
+        folio "$path" >/dev/null 2>&1 &
+    else
+        xdg-open "$path" >/dev/null 2>&1 &
     end
     exit 0
 end
@@ -27,10 +29,10 @@ switch $ext
         c h cpp cc cxx hpp rb php java kt swift zig nim ml ''
         kitty --detach -e nvim $path >/dev/null 2>&1 &
     case pdf
-        if command -q evince
-            evince $path >/dev/null 2>&1 &
+        if command -q papers
+            papers "$path" >/dev/null 2>&1 &
         else
-            xdg-open $path >/dev/null 2>&1 &
+            xdg-open "$path" >/dev/null 2>&1 &
         end
     case png jpg jpeg webp gif bmp ico tiff avif jxl heic heif tga ppm pgm pbm xbm xpm
         if command -q omaview
