@@ -117,6 +117,8 @@ PACMAN_PKGS=(
 
   # Desktop-интеграция: MIME, меню приложений, кэш иконок
   desktop-file-utils xdg-utils gtk-update-icon-cache
+  # Выбор терминала для GIO-приложений с Terminal=true (kitty в списке GLib нет)
+  xdg-terminal-exec
 
   # Панель и лаунчер
   quickshell
