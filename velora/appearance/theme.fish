@@ -41,7 +41,8 @@ set -g THEME_DERIVED_FILES \
     $VELORA_ROOT/appearance/gtk/gtk-4.0/gtk.css \
     $VELORA_ROOT/appearance/qt/qt5ct/colors/velora.conf \
     $VELORA_ROOT/appearance/qt/qt6ct/colors/velora.conf \
-    $VELORA_ROOT/quickshell/theme/Theme.qml
+    $VELORA_ROOT/quickshell/theme/Theme.qml \
+    $VELORA_ROOT/mnemora/theme.json
 
 if not test -d $THEME_ROOT
     echo "Ошибка: нет папки тем $THEME_ROOT" >&2

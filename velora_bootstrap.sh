@@ -273,7 +273,28 @@ done
 
 echo "[omaview] установлен"
 
-# === 2г. Пакеты по модулям железа ===
+# === 2г. Mnemora: пакет из последнего release ===
+# Ассет в каждом релизе называется одинаково, адрес постоянный.
+# Установщик тег не читает: версия видна в pacman -Q.
+MNEMORA_URL="https://github.com/MrTrigraf/mnemora/releases/latest/download"
+MNEMORA_ASSET="mnemora-x86_64.pkg.tar.zst"
+
+MNEMORA_TMP="$(mktemp -d)"
+TMP_DIRS+=("$MNEMORA_TMP")
+echo "[mnemora] скачивание $MNEMORA_ASSET"
+curl -fL -o "$MNEMORA_TMP/$MNEMORA_ASSET" "$MNEMORA_URL/$MNEMORA_ASSET"
+curl -fL -o "$MNEMORA_TMP/SHA256SUMS" "$MNEMORA_URL/SHA256SUMS"
+(cd "$MNEMORA_TMP" && sha256sum -c SHA256SUMS)
+
+echo "[mnemora] установка $MNEMORA_ASSET"
+sudo pacman -U --noconfirm "$MNEMORA_TMP/$MNEMORA_ASSET"
+rm -rf -- "$MNEMORA_TMP"
+echo "[mnemora] установлен"
+
+# Markdown-файлы открываются в Mnemora; папки остаются за Folio.
+xdg-mime default mnemora.desktop text/markdown text/x-markdown 2>/dev/null || true
+
+# === 2д. Пакеты по модулям железа ===
 # Батарея → upower (данные о заряде для Quickshell) и power-profiles-daemon
 # (управление CPU-профилями через ACPI).
 if has_battery; then
@@ -476,7 +497,12 @@ FOLIO_THEME_DIR="$VELORA_DIR/folio/theme"
 link_safe "$FOLIO_THEME_DIR" ~/.local/state/omarchy/current/theme
 link_safe "$VELORA_DIR/folio/theme.name" ~/.local/state/omarchy/current/theme.name
 
-# === 10б. Симлинк fontconfig ===
+# === 10б. Mnemora: тема ===
+# Файл theme.json пишет appearance/generators/mnemora.fish.
+# Наружу идёт симлинк; settings.json пользователя не трогаем.
+link_safe "$VELORA_DIR/mnemora/theme.json" ~/.config/mnemora/theme.json
+
+# === 10в. Симлинк fontconfig ===
 # Исходный конфиг, не производный файл темы: задаёт sans-serif, serif,
 # monospace, CJK-правила и подстановку Symbols Nerd Font для значков.
 link_safe "$THEMING_DIR/fontconfig/fonts.conf" ~/.config/fontconfig/fonts.conf

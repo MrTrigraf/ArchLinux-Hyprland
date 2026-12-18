@@ -21,8 +21,14 @@ set -l ext (string lower -- (path extension -- $path))
 set ext (string replace -r -- '^\.' '' $ext)
 
 switch $ext
+    case md markdown
+        if command -q mnemora
+            mnemora "$path" >/dev/null 2>&1 &
+        else
+            kitty --detach -e nvim $path >/dev/null 2>&1 &
+        end
     case go mod sum tmpl gohtml sh bash zsh fish html htm css scss sass less xml svg \
-        md markdown rst txt org adoc json jsonc json5 yaml yml toml ini conf config env \
+        rst txt org adoc json jsonc json5 yaml yml toml ini conf config env \
         properties desktop service timer target mount nix qml qss rasi lock \
         mk cmake ninja dockerfile containerfile csv tsv log \
         lua luau py rs js jsx ts tsx mjs cjs vue svelte astro \
