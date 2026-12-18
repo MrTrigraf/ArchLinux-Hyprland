@@ -141,25 +141,6 @@ hl.window_rule({
   center = true,
 })
 
----- nautilus ----
--- Основное окно файлового менеджера.
-hl.window_rule({
-  name   = "nautilus",
-  match  = { class = "^(org.gnome.Nautilus|nautilus)$" },
-  float  = true,
-  size   = { "(monitor_w*0.6)", "(monitor_h*0.65)" },
-  center = true,
-})
-
--- Sushi: preview-окно nautilus (вызывается пробелом на файле).
-hl.window_rule({
-  name   = "sushi-preview",
-  match  = { class = "^(org.gnome.NautilusPreviewer)$" },
-  float  = true,
-  size   = { "(monitor_w*0.6)", "(monitor_h*0.65)" },
-  center = true,
-})
-
 ---- nm-connection-editor ----
 hl.window_rule({
   name   = "nm-connection-editor",

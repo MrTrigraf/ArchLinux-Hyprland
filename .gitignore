@@ -16,4 +16,5 @@ velora/hypr/monitors.lua
 velora/themes/current
 velora/.backups/
 velora/quickshell/theme/Theme.qml
+velora/mnemora/theme.json
 .qmlls.ini

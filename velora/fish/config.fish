@@ -84,3 +84,7 @@ if status is-login
         exec start-hyprland
     end
 end
+
+# >>> opencode-config bootstrap: PATH >>>
+fish_add_path -g ~/.local/bin
+# <<< opencode-config bootstrap: PATH <<<
